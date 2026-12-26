@@ -1,0 +1,33 @@
+EPREST 4.0  |  Portal de cursos gratuitos
+
+TESTE NO WINDOWS
+1. Extraia o ZIP por completo em uma pasta nova. Instale o Node.js 24 com npm.
+2. Abra INICIAR-WINDOWS.cmd. A primeira abertura precisa de internet.
+3. Acesse http://127.0.0.1:3000 e deixe a janela do terminal aberta.
+4. Em Área do aluno, use os botões de demonstração. Use só dados fictícios.
+5. Para encerrar o servidor, pressione Ctrl+C no terminal.
+
+CONTAS E CARGOS
+Entre como Owner Carlos e abra Contas e cargos. Escolha o cargo de João,
+confira as permissões e confirme. Saia e entre como João para testar.
+Use Restaurar cargos de teste na conta de Carlos para voltar ao padrão.
+Seu próprio cargo fica protegido. O Admin não pode alterar cargos.
+
+ATUALIZAÇÃO DA V3
+Para preservar dados locais, pare a v3 e siga README.md antes de iniciar a v4.
+Trabalhe numa cópia completa, incluindo a chave oculta. Nunca misture bases.
+
+VPS COM DOCKER
+Use uma extração limpa e leia docs/VPS-DOCKER.md. Há opções com Caddy ou
+proxy existente. O servidor começa vazio, sem botões de teste nem cursos
+ilustrativos. Não publique a pasta de demonstração. Em Owner > Publicação,
+confira os itens pendentes. O certificado é solicitado e acompanhado no
+portal. A escola faz a emissão e a entrega fora dele.
+
+GUIAS
+README.md                 Instalação local e cópia de segurança
+docs/GESTAO.md            Cursos, atendimento, e-mails, Google e WhatsApp
+docs/ACEITE.md            Roteiro de testes
+docs/SEGURANCA.md         Revisão dos 33 itens e responsabilidades da escola
+docs/VPS-DOCKER.md        Configuração, HTTPS, backup e restauração
+docs/TECNICO.md           Arquitetura e limites

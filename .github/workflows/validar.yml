@@ -1,0 +1,26 @@
+name: Validar portal
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Validar Docker e inicialização com banco privado
+        run: |
+          node scripts/configure.mjs cursos.eprest.test owner@eprest.test
+          docker compose --env-file .env.docker config -q
+          docker compose --env-file .env.docker -f compose.yaml -f compose.proxy.yaml config -q
+          docker compose --env-file .env.docker run --rm --no-deps --entrypoint caddy gateway validate --config /etc/caddy/Caddyfile
+          docker compose --env-file .env.docker up -d --build --wait --wait-timeout 180 db web
+          docker compose --env-file .env.docker exec -T web npm run preflight
+          sh deploy/backup.sh

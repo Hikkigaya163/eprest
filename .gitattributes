@@ -1,0 +1,9 @@
+* text=auto
+*.sh text eol=lf
+*.cmd text eol=crlf
+*.mjs text eol=lf
+deploy/Caddyfile text eol=lf
+*.sql text eol=lf
+*.webp binary
+*.mp4 binary
+*.pdf binary

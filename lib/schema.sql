@@ -1,0 +1,73 @@
+CREATE TABLE IF NOT EXISTS people (
+ id text PRIMARY KEY, name text NOT NULL, email text UNIQUE NOT NULL, password text NOT NULL,
+ role text NOT NULL DEFAULT 'student' CHECK(role in ('student','admin','owner')), demo boolean DEFAULT false,
+ secret text, enabled boolean NOT NULL DEFAULT false, created timestamptz DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS sessions (token text PRIMARY KEY, uid text REFERENCES people(id) ON DELETE CASCADE, expires timestamptz NOT NULL);
+CREATE TABLE IF NOT EXISTS codes (email text PRIMARY KEY, token text NOT NULL, kind text NOT NULL, expires timestamptz NOT NULL);
+CREATE TABLE IF NOT EXISTS courses (
+ id text PRIMARY KEY, slug text UNIQUE NOT NULL, version integer DEFAULT 0, draft jsonb,
+ archived boolean DEFAULT false, revision integer DEFAULT 0, created timestamptz DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS versions (
+ cid text REFERENCES courses(id), version integer NOT NULL, content jsonb NOT NULL, PRIMARY KEY(cid,version)
+);
+CREATE TABLE IF NOT EXISTS enrollments (
+ id text PRIMARY KEY, uid text NOT NULL REFERENCES people(id), cid text NOT NULL, version integer NOT NULL,
+ status text NOT NULL CHECK(status in ('pending','active','suspended','declined')), progress jsonb DEFAULT '{}',
+ last text DEFAULT '', updated timestamptz DEFAULT now(), completed timestamptz, evidence text DEFAULT '', reason text DEFAULT '',
+ UNIQUE(uid,cid), FOREIGN KEY(cid,version) REFERENCES versions(cid,version)
+);
+CREATE TABLE IF NOT EXISTS exam_attempts (
+ id text PRIMARY KEY, enrollment text NOT NULL REFERENCES enrollments(id), exam text NOT NULL,
+ seq integer NOT NULL CHECK(seq>0), answers jsonb NOT NULL, marks jsonb NOT NULL,
+ score integer CHECK(score BETWEEN 0 AND 100), passed boolean, feedback text NOT NULL DEFAULT '',
+ created timestamptz DEFAULT now(), reviewed timestamptz, reviewer text REFERENCES people(id),
+ UNIQUE(enrollment,exam,seq)
+);
+-- Migração idempotente dos registros locais da primeira versão.
+UPDATE versions SET content=(content-'price') || jsonb_build_object('exams',coalesce(content->'exams','[]'::jsonb),'access',CASE WHEN content->>'access'='quote' THEN 'group' ELSE content->>'access' END)
+WHERE content ? 'price' OR NOT content ? 'exams' OR content->>'access'='quote';
+UPDATE courses SET draft=(draft-'price') || jsonb_build_object('exams',coalesce(draft->'exams','[]'::jsonb),'access',CASE WHEN draft->>'access'='quote' THEN 'group' ELSE draft->>'access' END)
+WHERE draft IS NOT NULL AND (draft ? 'price' OR NOT draft ? 'exams' OR draft->>'access'='quote');
+CREATE TABLE IF NOT EXISTS favorites (uid text REFERENCES people(id),cid text REFERENCES courses(id),PRIMARY KEY(uid,cid));
+CREATE TABLE IF NOT EXISTS assets (id text PRIMARY KEY, mime text NOT NULL, name text NOT NULL, owner_id text REFERENCES people(id));
+CREATE TABLE IF NOT EXISTS tickets (
+ id text PRIMARY KEY, uid text REFERENCES people(id), name text, email text, kind text, subject text,
+ message text, answer text DEFAULT '', status text DEFAULT 'Em aberto', enrollment text REFERENCES enrollments(id), created timestamptz DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS unique_cert ON tickets (enrollment) WHERE kind='Certificado';
+CREATE TABLE IF NOT EXISTS events (id bigserial PRIMARY KEY, uid text REFERENCES people(id), event text NOT NULL,created timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS setup (key text PRIMARY KEY);
+CREATE INDEX IF NOT EXISTS enrolled_people ON enrollments(uid,updated);
+CREATE INDEX IF NOT EXISTS messages_person ON tickets(uid,created);
+ALTER TABLE people ADD COLUMN IF NOT EXISTS identity_box text;
+ALTER TABLE people ADD COLUMN IF NOT EXISTS cpf_key text UNIQUE;
+ALTER TABLE people ADD COLUMN IF NOT EXISTS google_id text UNIQUE;
+ALTER TABLE people ADD COLUMN IF NOT EXISTS blocked boolean NOT NULL DEFAULT false;
+ALTER TABLE people ADD COLUMN IF NOT EXISTS accepted_at timestamptz;
+ALTER TABLE people ADD COLUMN IF NOT EXISTS accepted_version text;
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS certificate_box text;
+CREATE TABLE IF NOT EXISTS tags(id text PRIMARY KEY,name text NOT NULL,label text NOT NULL UNIQUE);
+CREATE TABLE IF NOT EXISTS config(id integer PRIMARY KEY CHECK(id=1), revision integer DEFAULT 0, data jsonb, api_box text);
+INSERT INTO config(id) VALUES(1) ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS mail_log(id text PRIMARY KEY,kind text NOT NULL,recipient text NOT NULL,status text NOT NULL,external text,created timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS google_steps(token text PRIMARY KEY,phase text NOT NULL,subject text,email text,expires timestamptz NOT NULL);
+-- Esta aplicação usa apenas a conexão do servidor, proprietário do esquema privado.
+-- Os papéis sem privilégio de proprietário não recebem acesso direto.
+DO $$ DECLARE tbl text;
+BEGIN
+ FOREACH tbl IN ARRAY ARRAY['people','sessions','codes','courses','versions','enrollments','favorites','assets','exam_attempts','tickets','tags','config','mail_log','google_steps','events','setup']
+ LOOP
+ EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY',tbl);
+ EXECUTE format('REVOKE ALL ON %I FROM PUBLIC',tbl);
+ END LOOP;
+END $$;
+-- V4. Limites compartilhados e registro de desafio TOTP por gestor.
+ALTER TABLE people ADD COLUMN IF NOT EXISTS mfa_step bigint;
+CREATE TABLE IF NOT EXISTS request_limits (bucket text PRIMARY KEY, attempts int NOT NULL, expires timestamptz NOT NULL);
+CREATE INDEX IF NOT EXISTS limits_expires ON request_limits(expires);
+ALTER TABLE request_limits ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON request_limits FROM PUBLIC;
+CREATE INDEX IF NOT EXISTS session_person ON sessions(uid);
+CREATE INDEX IF NOT EXISTS mail_history ON mail_log(created);

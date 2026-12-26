@@ -1,0 +1,7 @@
+# Variação para proxy no próprio host, com portas 80 e 443 já ocupadas.
+services:
+  gateway:
+    profiles: ["caddy-interno"]
+  web:
+    ports:
+      - "127.0.0.1:${EPREST_PROXY_PORT:-3080}:3000"
