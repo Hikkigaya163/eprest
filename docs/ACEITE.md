@@ -20,7 +20,15 @@ Use dados fictícios. Registre a versão, data, cenário e observações em cada
 | Duplicar curso e salvar rascunho | A cópia só aparece no painel até ser publicada. | |
 | Enviar vídeo, PDF ou legenda | A gestão consegue abrir o arquivo. O aluno acessa apenas depois da liberação. | |
 | Publicar uma nova versão | A conclusão de uma versão anterior permanece intacta. | |
-| Enviar orçamento | O responsável encontra os dados em Solicitações. | |
+| Alternar o tema e recarregar | A preferência é mantida no catálogo, no portal e na administração. | |
+| Abrir uma campanha individual sem login | A página mostra o curso correto, com acesso gratuito e cadastro vinculado ao curso. | |
+| Criar uma prova objetiva sem gabarito | O rascunho é aceito. A publicação pede ajuste. | |
+| Concluir o módulo de NR-35 | A objetiva fica disponível e a prova final aguarda os demais requisitos. | |
+| Enviar uma prova mista | O resultado fica em correção. O sistema impede envio simultâneo da mesma tentativa. | |
+| Corrigir uma questão escrita | O aluno recebe nota, média e comentário. A correção automática fica preservada. | |
+| Esgotar as tentativas | A prova permanece sem aprovação e o sistema impede um novo envio. | |
+| Concluir as aulas com prova pendente | O portal exibe 100% das aulas e mantém o curso fora do histórico até a aprovação. | |
+| Pedir uma turma gratuita | O responsável encontra os dados em Solicitações. | |
 | Gerenciar equipe | Apenas o owner pode alterar funções de outras contas convencionais. | |
 | Parar e reiniciar o servidor | Rascunhos, matrículas, progresso e anexos continuam disponíveis. | |
 | Restaurar cópia com servidor parado | A conta de teste abre a mesma aula com progresso salvo. | |

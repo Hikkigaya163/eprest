@@ -10,7 +10,14 @@ import {
   randomUUID,
 } from "node:crypto";
 import { seed } from "./seed";
-import type { Course, Enroll, User, View } from "./model";
+import {
+  ready,
+  type Attempt,
+  type Course,
+  type Enroll,
+  type User,
+  type View,
+} from "./model";
 export const demoMode =
   process.env.EPREST_DEMO !== "0" && !process.env.DATABASE_URL;
 export const folder = path.resolve(
@@ -205,17 +212,29 @@ export async function enrolls(
     `SELECT e.*,p.name,p.email,c.slug,v.content FROM enrollments e JOIN versions v ON (v.cid=e.cid and v.version=e.version) JOIN people p on p.id=e.uid JOIN courses c ON c.id=e.cid WHERE ($1::text is null OR e.uid=$1) and ($2::text is null OR e.id=$2) ORDER BY e.updated DESC ${lock ? "FOR UPDATE OF e" : ""}`,
     [person || null, id || null],
   );
+  const attempts = new Map<string, Attempt[]>();
+  if (rows.length)
+    for (const a of await q(
+      "select id,enrollment,exam,seq,answers,marks,score,passed,feedback,created::text,reviewed::text from exam_attempts where enrollment=any($1::text[]) order by seq desc",
+      [rows.map((r) => r.id)],
+    )) {
+      const list = attempts.get(a.enrollment) ?? [];
+      list.push(a);
+      attempts.set(a.enrollment, list);
+    }
   return rows.map(({ email, name, content, slug, ...e }) => ({
     ...e,
+    attempts: attempts.get(e.id) ?? [],
     completed: e.completed?.toISOString() || null,
     updated: e.updated.toISOString(),
     course: { ...content, slug, id: e.cid, version: e.version },
     person: { email, name, id: e.uid },
   }));
 }
-export function publicInfo(c: Course) {
+export function publicInfo(c: Course): Course {
   return {
     ...c,
+    exams: c.exams.map((x) => ({ ...x, questions: [] })),
     lessons: c.lessons.map((l) => ({
       ...l,
       body: "",
@@ -246,6 +265,24 @@ export async function view(path: string[], user: User | null): Promise<View> {
   const isStudent = user?.role === "student";
   const mine = isStudent ? await enrolls(q, user.id) : [];
   for (const e of mine) {
+    const exams = e.course.exams.map((x) => ({
+      ...x,
+      questions:
+        path[0] === "portal" &&
+        path[1] === "provas" &&
+        e.status === "active" &&
+        path[2] === e.id &&
+        path[3] === x.id &&
+        (ready(e, x) || e.attempts.some((t) => t.exam === x.id))
+          ? x.questions.map(({ id, prompt, kind, options }) => ({
+              id,
+              prompt,
+              kind,
+              options: kind === "choice" ? options : [],
+            }))
+          : [],
+    }));
+
     if (
       e.status !== "active" ||
       path[0] !== "portal" ||
@@ -253,15 +290,29 @@ export async function view(path: string[], user: User | null): Promise<View> {
       path[2] !== e.id
     )
       e.course = publicInfo(e.course);
+    e.course.exams = exams;
   }
   const fav = isStudent
     ? (await q("select cid from favorites where uid=$1", [user.id])).map(
         (x) => x.cid,
       )
     : [];
-  const all = admin
-    ? (await enrolls(q)).map((e) => ({ ...e, course: publicInfo(e.course) }))
-    : [];
+  const all = admin ? await enrolls(q) : [];
+  for (const e of all) {
+    const c = publicInfo(e.course);
+    if (path[1] === "provas") c.exams = e.course.exams;
+    e.course = c;
+  }
+  // Outras telas precisam da situação, mas não do texto das respostas.
+  if (path[1] !== "provas" || !["portal", "admin"].includes(path[0]))
+    for (const e of [...all, ...mine]) {
+      e.attempts = e.attempts.map((a) => ({
+        ...a,
+        answers: [],
+        marks: [],
+        feedback: "",
+      }));
+    }
   const tickets =
     user && (admin || (isStudent && path[0] === "portal"))
       ? await q(

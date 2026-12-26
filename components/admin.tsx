@@ -37,11 +37,13 @@ import {
   Meter,
 } from "./ui";
 import { Detail } from "./site";
+import { ExamEditor, ExamDesk } from "./exams";
 const labels = [
   ["cursos", "Cursos"],
   ["alunos", "Alunos"],
   ["matriculas", "Matrículas"],
   ["solicitacoes", "Solicitações"],
+  ["provas", "Provas"],
   ["equipe", "Equipe"],
   ["auditoria", "Auditoria"],
 ];
@@ -120,7 +122,7 @@ export function Admin({ v, args }: { v: View; args: Record<string, string> }) {
   if (area === "cursos" && id) {
     const c = v.courses.find((c) => c.id === id);
     return id === "novo" || c ? (
-      <Editor v={v} course={c} copy={!!args.copiar} />
+      <Editor v={v} course={c} exams={!!args.provas} copy={!!args.copiar} />
     ) : (
       <Empty>Curso não encontrado.</Empty>
     );
@@ -137,7 +139,7 @@ export function Admin({ v, args }: { v: View; args: Record<string, string> }) {
         )}
       </div>
       <div className="subnav">
-        {labels.slice(0, owner ? 6 : 4).map(([id, t]) => (
+        {labels.slice(0, owner ? 7 : 5).map(([id, t]) => (
           <a
             className={area === id ? "current" : ""}
             key={id}
@@ -192,6 +194,22 @@ export function Admin({ v, args }: { v: View; args: Record<string, string> }) {
         />
       </div>
       {job.note}
+      {area === "provas" && <ExamDesk v={v} search={search} />}
+      {area === "cursos" && (
+        <div className="spread adlinks">
+          <a className="link" href="/cursos-gratuitos">
+            Ver página de anúncios ↗
+          </a>
+          <a className="link" href="/admin/provas">
+            Provas a corrigir (
+            {
+              v.all.flatMap((e) => e.attempts).filter((t) => t.score === null)
+                .length
+            }
+            )
+          </a>
+        </div>
+      )}
       {area === "cursos" && (
         <div className="surface rows">
           {activeCourses.map((c) => (
@@ -210,6 +228,11 @@ export function Admin({ v, args }: { v: View; args: Record<string, string> }) {
                 </small>
               </div>
               <div className="row">
+                {c.version > 0 && !c.archived && (
+                  <a className="link" href={"/cursos-gratuitos/" + c.slug}>
+                    Anúncio ↗
+                  </a>
+                )}
                 <a className="btn line" href={"/admin/cursos/" + c.id}>
                   Editar
                 </a>
@@ -283,6 +306,8 @@ export function Admin({ v, args }: { v: View; args: Record<string, string> }) {
                 "Não iniciado",
                 "Concluído",
                 "Validação pendente",
+                "Em correção",
+                "Prova pendente",
                 "Pedido recusado",
                 "Suspenso",
               ]}
@@ -627,10 +652,12 @@ function FileUpload({
 function Editor({
   v,
   course,
+  exams,
   copy,
 }: {
   v: View;
   course?: Course;
+  exams: boolean;
   copy: boolean;
 }) {
   const [content, setContent] = useState<Content>(
@@ -638,7 +665,7 @@ function Editor({
       ? { ...course, title: course.title + (copy ? " (cópia)" : "") }
       : blank,
   );
-  const [step, setStep] = useState(0),
+  const [step, setStep] = useState(exams ? 2 : 0),
     [preview, setPreview] = useState(false),
     [uploading, setUploading] = useState(0);
   const [id, setId] = useState(copy ? "" : course?.id || ""),
@@ -689,7 +716,6 @@ function Editor({
       | "audience"
       | "requirements"
       | "language"
-      | "price"
       | "cert",
     area = false,
   ) {
@@ -710,7 +736,7 @@ function Editor({
       </Field>
     );
   }
-  const steps = ["Dados", "Conteúdo", "Regras", "Revisão"];
+  const steps = ["Dados", "Conteúdo", "Provas", "Regras", "Revisão"];
   const lock = job.busy || uploading > 0;
   const issue = checkCourse(c);
   if (preview)
@@ -784,7 +810,9 @@ function Editor({
                   onChange={(mode) =>
                     patch({
                       mode,
-                      ...(mode === "Presencial" ? { access: "quote" } : {}),
+                      ...(mode === "Presencial"
+                        ? { access: "group", practical: true }
+                        : {}),
                     })
                   }
                 />
@@ -936,6 +964,9 @@ function Editor({
           </>
         )}
         {step === 2 && (
+          <ExamEditor c={c} change={(exams) => patch({ exams })} />
+        )}
+        {step === 3 && (
           <>
             <div className="pair">
               <Field label="Forma de acesso">
@@ -947,16 +978,16 @@ function Editor({
                 >
                   <option value="open">Matrícula direta</option>
                   <option value="request">Com aprovação</option>
-                  <option value="quote">Solicitar orçamento</option>
+                  <option value="group">Turma gratuita para empresas</option>
                 </select>
               </Field>
-              {field("Preço ou condição", "price")}
+              <p>Todos os cursos são gratuitos.</p>
             </div>
             {field("Requisitos, avaliação e prática", "requirements", true)}
             {field("Política de certificado", "cert", true)}
             {(
               [
-                ["review", "Exigir registro de aprovação na avaliação"],
+                ["review", "Exigir aprovação em avaliação externa"],
                 ["practical", "Exigir validação da prática presencial"],
                 ["allowCert", "Permitir pedido de certificado após conclusão"],
                 ["demo", "Identificar como demonstração"],
@@ -972,12 +1003,12 @@ function Editor({
               </label>
             ))}
             <small>
-              A aprovação deve ser registrada pelo gestor com base em evidência
-              externa. Não há cobrança automática.
+              Use a validação externa apenas para atividades realizadas fora do
+              portal. As provas online já entram no cálculo de conclusão.
             </small>
           </>
         )}
-        {step === 3 && (
+        {step === 4 && (
           <>
             <h2>{c.title}</h2>
             <p>
@@ -989,6 +1020,12 @@ function Editor({
               <p key={l.id}>
                 {i + 1}. {l.module} · {l.title}
                 {l.required ? " (obrigatória)" : ""}
+              </p>
+            ))}
+            {c.exams.map((x) => (
+              <p key={x.id}>
+                Prova • {x.title} · {x.module || "Final do curso"} ·{" "}
+                {x.questions.length} questões · mínimo {x.pass}/100
               </p>
             ))}
             <p>{c.cert}</p>
@@ -1018,7 +1055,7 @@ function Editor({
               Anterior
             </button>
           )}
-          {step < 3 ? (
+          {step < 4 ? (
             <button
               className="btn"
               disabled={lock}

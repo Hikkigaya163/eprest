@@ -11,8 +11,8 @@
   --white: #fff;
   --paper: #f7f9fc;
   --green: #087455;
-  --font: "Inter Variable", Arial, sans-serif;
-  --display: "Manrope Variable", var(--font);
+  --font: "Montserrat Variable", Arial, sans-serif;
+  --display: var(--font);
 }
 * {
   box-sizing: border-box;

@@ -71,6 +71,67 @@ test("Ciclo de vida do portal com PostgreSQL local", async (t) => {
   const lesson = "aula-1",
     stamp = Date.now();
   await t.test(
+    "Provas por etapa, tentativas, gabarito privado, correção e conclusão",
+    async () => {
+      const id = rows.find((e) => e.cid === "nr-35")!.id;
+      const run = (exam: string, answers: unknown[], seq = 1) =>
+        a.call("submitExam", { id, exam, seq, answers, score: 100 });
+      const see = async (...path: string[]) =>
+        (await view(["portal", ...path], a.u)).mine.find((e) => e.id === id)!;
+      const initial = await see("provas", id, "intro");
+      assert.equal(initial.course.exams[0].questions.length, 1);
+      assert.equal(initial.course.exams[1].questions.length, 0);
+      for (const obj of [
+        initial,
+        await see("aula", id),
+        await view([], null),
+      ]) {
+        assert.doesNotMatch(JSON.stringify(obj), /"(correct|rubric)":/);
+      }
+      await assert.rejects(run("final", [1, "Texto"]));
+      await assert.rejects(run("intro", [4]));
+      assert.equal((await run("intro", [1])).score, 0);
+      await assert.rejects(run("intro", [0]));
+      assert.equal((await run("intro", [0], 2)).score, 100);
+      await assert.rejects(run("intro", [0], 3));
+      for (const lesson of ["aula-3", "aula-4"])
+        await a.call("progress", { id, lesson, stamp, done: true });
+      assert.equal(tally(await see()).state, "Prova pendente");
+      await assert.rejects(run("final", [1, " "]));
+      assert.equal(
+        (await run("final", [0, "Organizaria a documentação."])).score,
+        null,
+      );
+      await assert.rejects(run("final", [1, "Texto"], 2));
+      const pending = await see("provas", id, "final");
+      assert.equal(tally(pending).state, "Em correção");
+      assert.doesNotMatch(JSON.stringify(pending), /"(correct|rubric)":/);
+      const grade = {
+        id,
+        exam: "final",
+        attempt: pending.attempts.find((t) => t.exam === "final")!.id,
+        marks: [100, 80],
+        feedback: "Reveja o item 1.",
+      };
+      await assert.rejects(a.call("gradeExam", grade));
+      assert.equal((await m.call("gradeExam", grade)).score, 40);
+      await assert.rejects(o.call("gradeExam", grade));
+      assert.equal((await see()).completed, null);
+      await run("final", [1, "Duas melhorias e explicações."], 2);
+      const attempt = (await see()).attempts.find(
+        (t) => t.exam === "final" && t.seq === 2,
+      )!.id;
+      const result = await o.call("gradeExam", {
+        ...grade,
+        attempt,
+        feedback: "Ótimas ideias.",
+      });
+      assert.equal(result.score, 90);
+      assert.ok(result.complete);
+      assert.ok((await see()).completed);
+    },
+  );
+  await t.test(
     "Catálogo público sem corpos das aulas ou arquivos",
     async () => {
       const v = await view([], null);
@@ -300,6 +361,170 @@ test("Ciclo de vida do portal com PostgreSQL local", async (t) => {
         code: new TOTP({ secret: setup.secret }).generate(),
       });
       assert.equal((await current(login.token))!.role, "admin");
+    },
+  );
+  await t.test(
+    "Turma gratuita aparece para a equipe e guarda o assunto",
+    async () => {
+      const record = {
+        email: "empresa@exemplo.test",
+        name: "Equipe local",
+        subject: "Leitura de projetos",
+        message: "São Paulo • 6 participantes",
+      };
+      await perform("group", record, null, "");
+      assert.ok(
+        (await view(["admin", "solicitacoes"], m.u)).tickets.some(
+          (t) => t.kind === "Turma gratuita" && t.message === record.message,
+        ),
+      );
+      assert.equal((await view([], null)).tickets.length, 0);
+    },
+  );
+  await t.test(
+    "Editor valida gabarito e módulo. A prática exige aprovação na prova da versão matriculada",
+    async () => {
+      const course = {
+        ...blank,
+        title: "Treinamento presencial",
+        mode: "Presencial",
+        access: "group" as const,
+        duration: "1h",
+        summary: "Teste com uma etapa prática.",
+        practical: true,
+        requirements: "Encontro da turma",
+        lessons: [
+          {
+            ...emptyLesson("unica"),
+            title: "Atividade",
+            body: "Registro de acompanhamento.",
+          },
+        ],
+      };
+      const x = {
+        id: "revisao",
+        title: "Revisão",
+        module: "Módulo 1",
+        limit: 1,
+        pass: 70,
+        questions: [
+          {
+            id: "p",
+            kind: "choice" as const,
+            prompt: "Qual a opção correta?",
+            options: ["Primeira", "Segunda"],
+            correct: 0,
+          },
+        ],
+      };
+      const publish = (exam: typeof x) =>
+        m.call("save", {
+          content: { ...course, exams: [exam] },
+          publish: true,
+        });
+      await assert.rejects(publish({ ...x, module: "Ausente" }));
+      await assert.rejects(
+        publish({ ...x, questions: [{ ...x.questions[0], correct: 3 }] }),
+      );
+      const saved = await publish(x);
+      await a.call("enroll", { id: saved.id });
+      const e = (await enrolls(q, a.u.id)).find((e) => e.cid === saved.id)!;
+      assert.equal(e.status, "pending");
+      const b = { id: e.id, exam: x.id, answers: [0], seq: 1 };
+      await assert.rejects(a.call("submitExam", b));
+      await m.call("access", {
+        id: e.id,
+        status: "active",
+        reason: "Turma de teste",
+      });
+      await assert.rejects(a.call("submitExam", b));
+      await a.call("progress", {
+        id: e.id,
+        lesson: "unica",
+        done: true,
+        stamp,
+      });
+      const validate = () =>
+        o.call("evidence", {
+          id: e.id,
+          reason: "Atividade presencial concluída.",
+        });
+      await assert.rejects(validate());
+      const update = {
+        ...course,
+        exams: [{ ...x, questions: [{ ...x.questions[0], correct: 1 }] }],
+      };
+      await m.call("save", {
+        id: saved.id,
+        revision: saved.revision,
+        content: update,
+        publish: true,
+      });
+      const res = await a.call("submitExam", b);
+      assert.equal(res.score, 100);
+      assert.equal(res.complete, false);
+      await validate();
+      assert.ok((await enrolls(q, a.u.id, e.id))[0].completed);
+    },
+  );
+  await t.test(
+    "Limite de tentativas e envio duplicado são verificados no servidor",
+    async () => {
+      const x = {
+        id: "escrita",
+        title: "Avaliação escrita",
+        module: "",
+        pass: 70,
+        limit: 1,
+        questions: [
+          {
+            id: "dissertativa",
+            kind: "essay",
+            prompt: "Escreva um exemplo.",
+            options: [],
+          },
+        ],
+      };
+      const { id } = await m.call("save", {
+        publish: true,
+        content: {
+          ...blank,
+          title: "Curso com prova",
+          duration: "1h",
+          summary: "Exemplo",
+          lessons: [
+            {
+              ...emptyLesson("l1"),
+              title: "Início",
+              body: "Material de estudo",
+            },
+          ],
+          exams: [x],
+        },
+      });
+      await a.call("enroll", { id });
+      const e = (await enrolls(q, a.u.id)).find((t) => t.cid === id)!;
+      await a.call("progress", { id: e.id, lesson: "l1", done: true, stamp });
+      const submit = (seq: number) =>
+        a.call("submitExam", {
+          id: e.id,
+          exam: x.id,
+          seq,
+          answers: ["Meu exemplo"],
+        });
+      const results = await Promise.allSettled([submit(1), submit(1)]);
+      assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
+      const now = (await enrolls(q, a.u.id, e.id))[0];
+      assert.equal(now.attempts.length, 1);
+      await m.call("gradeExam", {
+        id: e.id,
+        exam: x.id,
+        attempt: now.attempts[0].id,
+        marks: [20],
+        feedback: "Reveja o tema.",
+      });
+      await assert.rejects(submit(2));
+      assert.equal((await enrolls(q, a.u.id, e.id))[0].completed, null);
     },
   );
 });

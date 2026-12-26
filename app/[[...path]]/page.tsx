@@ -1,8 +1,41 @@
 import { cookies } from "next/headers";
 import { redirect, notFound } from "next/navigation";
-import { current, view } from "@/lib/db";
+import { db, current, view } from "@/lib/db";
 import { Site } from "@/components/site";
 export const dynamic = "force-dynamic";
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ path?: string[] }>;
+}) {
+  const [area, slug] = (await params).path || [];
+  if (area !== "cursos-gratuitos") return {};
+  let title = "Cursos gratuitos de segurança do trabalho | EPREST",
+    description =
+      "Estude no seu ritmo. Escolha um curso gratuito da Escola da Prevenção, acompanhe as aulas e consulte os resultados no portal.";
+  if (slug) {
+    const { q } = await db();
+    const [c] = await q(
+      "select v.content->>'title' as title,v.content->>'summary' as summary from courses c join versions v on v.cid=c.id and v.version=c.version where c.slug=$1 and not c.archived",
+      [slug],
+    );
+    if (c) {
+      title = c.title + " | Curso gratuito da EPREST";
+      description = c.summary.slice(0, 200);
+    }
+  }
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "website",
+      locale: "pt_BR",
+      siteName: "EPREST",
+    },
+  };
+}
 export default async function Page({
   params,
   searchParams,
@@ -31,6 +64,7 @@ export default async function Page({
     path[0] &&
     ![
       "cursos",
+      "cursos-gratuitos",
       "admin",
       "portal",
       "entrar",
@@ -47,7 +81,7 @@ export default async function Page({
   if (path[0] === "conta" && !u) redirect("/entrar");
   const data = await view(path, u);
   if (
-    path[0] === "cursos" &&
+    ["cursos", "cursos-gratuitos"].includes(path[0]) &&
     path[1] &&
     !data.courses.find((c) => c.slug === path[1])
   )

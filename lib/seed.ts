@@ -51,7 +51,7 @@ const list = [
     "8 h",
     "Formação para equipes de empresas com atividades práticas planejadas para o local de trabalho.",
     "Presencial",
-    "quote",
+    "group",
     "Organização da brigada",
     "Encontro da equipe",
   ],
@@ -84,7 +84,7 @@ const list = [
     "16 h",
     "Conheça a estrutura da formação para operadores e solicite uma turma prática na sua empresa.",
     "Presencial",
-    "quote",
+    "group",
     "Conhecendo a turma",
     "Prática supervisionada",
   ],
@@ -112,7 +112,61 @@ export const seed = list.map(
       mode,
       access,
       demo: true,
-      price: access === "quote" ? "Sob consulta" : "Acesso gratuito",
+      exams:
+        i === 0
+          ? [
+              {
+                id: "intro",
+                title: "Organizando o estudo",
+                module: "Introdução",
+                pass: 70,
+                limit: 0,
+                questions: [
+                  {
+                    id: "atividade",
+                    kind: "choice",
+                    prompt:
+                      "Depois de abrir o guia de estudos, o que a aula de planejamento propõe?",
+                    options: [
+                      "Anotar uma dúvida para a equipe pedagógica.",
+                      "Solicitar o certificado imediatamente.",
+                      "Pular as atividades de reflexão.",
+                    ],
+                    correct: 0,
+                  },
+                ],
+              },
+              {
+                id: "final",
+                title: "Registros e acompanhamento",
+                module: "",
+                pass: 70,
+                limit: 0,
+                questions: [
+                  {
+                    id: "registro",
+                    kind: "choice",
+                    prompt:
+                      "Qual informação ajuda a equipe a localizar os registros de treinamento?",
+                    options: [
+                      "A cor da capa do curso.",
+                      "O local de armazenamento e o nome do responsável.",
+                    ],
+                    correct: 1,
+                  },
+                  {
+                    id: "melhorias",
+                    kind: "essay",
+                    prompt:
+                      "Pense na documentação da sua equipe. Proponha duas melhorias para organizar os registros e explique como elas ajudariam no dia a dia.",
+                    options: [],
+                    rubric:
+                      "Considere a pertinência das duas propostas e a justificativa de cada uma. Atribua até 50 pontos por proposta justificada.",
+                  },
+                ],
+              },
+            ]
+          : [],
       audience: "Profissionais e equipes que desejam conhecer o tema.",
       requirements:
         mode === "Online"

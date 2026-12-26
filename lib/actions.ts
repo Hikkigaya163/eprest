@@ -1,3 +1,4 @@
+import { examAction } from "./exams";
 import { z } from "zod";
 import { randomInt } from "node:crypto";
 import * as OTP from "otpauth";
@@ -19,6 +20,9 @@ import {
 import {
   courseSchema,
   checkCourse,
+  ready,
+  examLink,
+  examsPassed,
   canFinish,
   tally,
   type User,
@@ -180,7 +184,13 @@ export async function updateProgress(q: Q, user: User, b: any) {
         " / " +
         lesson.title,
     );
-  return { saved: true, complete };
+  const x =
+    done &&
+    !last?.done &&
+    e.course.exams.find(
+      (x) => (!x.module || x.module === lesson.module) && ready(e, x),
+    );
+  return { saved: true, complete, go: x ? examLink(e, x) : undefined };
 }
 async function filesOk(q: Q, c: Content) {
   for (const [id, mime] of c.lessons
@@ -222,11 +232,11 @@ export async function perform(
   }
   if (["register", "login", "recover"].includes(a))
     return tx((q) => auth(q, a, b));
-  if (a === "quote") {
+  if (a === "group") {
     const email = mail.parse(b.email);
-    limit("quote-" + email, 4);
+    limit("group-" + email, 4);
     await q(
-      "INSERT INTO tickets(id,kind,name,email,subject,message) VALUES ($1,'Orçamento',$2,$3,$4,$5)",
+      "INSERT INTO tickets(id,kind,name,email,subject,message) VALUES ($1,'Turma gratuita',$2,$3,$4,$5)",
       [
         uid(),
         title.parse(b.name),
@@ -264,7 +274,10 @@ export async function perform(
           [keyId.parse(b.id)],
         );
         ensure(
-          c && c.content.access !== "quote",
+          c &&
+            c.content.lessons.some(
+              (l: Content["lessons"][number]) => l.required,
+            ),
           "Curso indisponível para matrícula.",
           400,
         );
@@ -283,6 +296,7 @@ export async function perform(
         };
       });
     }
+    if (a === "submitExam") return tx((q) => examAction(q, user, b, false));
     if (a === "progress") return tx((q) => updateProgress(q, user, b));
     if (a === "ticket") {
       const [e] = await enrolls(q, user.id, keyId.parse(b.id));
@@ -309,6 +323,7 @@ export async function perform(
     throw new Issue("Sem permissão.", 403);
   }
   ensure(user.role === "owner" || user.role === "admin");
+  if (a === "gradeExam") return tx((q) => examAction(q, user, b, true));
   if (a === "access" || a === "evidence") {
     const data = await tx(async (q) => {
       const [e] = await enrolls(q, undefined, keyId.parse(b.id), true);
@@ -352,6 +367,7 @@ export async function perform(
       ensure(
         e.status === "active" &&
           tally(e).pct === 100 &&
+          examsPassed(e) &&
           !e.completed &&
           (e.course.practical || e.course.review),
       );

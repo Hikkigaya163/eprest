@@ -11,6 +11,9 @@ import {
 import {
   tally,
   openLesson,
+  examLink,
+  ready,
+  examState,
   nextLesson,
   type View,
   type Enroll,
@@ -27,6 +30,7 @@ import {
   Modal,
   when,
 } from "./ui";
+import { StudentExams } from "./exams";
 import { CourseCard } from "./site";
 export function Portal({ v }: { v: View }) {
   const section = v.path[1] || "meus";
@@ -57,6 +61,7 @@ export function Portal({ v }: { v: View }) {
       <div className="subnav">
         {[
           ["meus", "Meus cursos"],
+          ["provas", "Provas"],
           ["salvos", "Salvos"],
           ["historico", "Histórico"],
           ["pedidos", "Solicitações"],
@@ -70,6 +75,7 @@ export function Portal({ v }: { v: View }) {
           </a>
         ))}
       </div>
+      {section === "provas" && <StudentExams v={v} />}
       {section === "meus" && (
         <>
           <div className="spread heading">
@@ -84,7 +90,8 @@ export function Portal({ v }: { v: View }) {
           <div className="cards portalcards">
             {list.map((e) => {
               const c = e.course,
-                p = tally(e);
+                p = tally(e),
+                exam = c.exams.find((x) => ready(e, x));
               return (
                 <article className="card" key={e.id}>
                   <div className="photo">
@@ -94,6 +101,16 @@ export function Portal({ v }: { v: View }) {
                   <div className="cardcopy">
                     <h3>{c.title}</h3>
                     <Meter e={e} />
+                    {e.status === "active" && c.exams.length > 0 && (
+                      <a
+                        className="link"
+                        href={exam ? examLink(e, exam) : "/portal/provas"}
+                      >
+                        {exam
+                          ? "Fazer prova • " + exam.title
+                          : "Ver provas e notas"}
+                      </a>
+                    )}
                     {p.state === "Validação pendente" && (
                       <small>
                         Aguardando registro de {c.review ? "avaliação " : ""}
@@ -292,6 +309,10 @@ function LessonView({ e, l }: { e: Enroll; l: Lesson }) {
   }
   async function complete() {
     const r = await api("progress", snapshot({ done: true }));
+    if (r.go) {
+      location.assign(r.go);
+      return;
+    }
     if (r.complete && !e.completed) {
       setFinish(true);
       return;
@@ -401,8 +422,24 @@ function LessonView({ e, l }: { e: Enroll; l: Lesson }) {
                     {!x.required ? " (opcional)" : ""}
                   </button>
                 ))}
+              {e.course.exams
+                .filter((x) => x.module === m)
+                .map((x) => (
+                  <a key={x.id} className="examnav link" href={examLink(e, x)}>
+                    Prova • {x.title}
+                    <small>{examState(e, x)}</small>
+                  </a>
+                ))}
             </details>
           ))}
+          {e.course.exams
+            .filter((x) => !x.module)
+            .map((x) => (
+              <a key={x.id} className="examnav link" href={examLink(e, x)}>
+                Prova final • {x.title}
+                <small>{examState(e, x)}</small>
+              </a>
+            ))}
         </aside>
       </div>
       {ask && (

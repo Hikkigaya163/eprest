@@ -37,6 +37,13 @@ import {
   Mode,
   Empty,
 } from "./ui";
+import {
+  ThemeButton,
+  Campaign,
+  Business,
+  School,
+  Policies,
+} from "./institution";
 import { Portal } from "./portal";
 import { Admin } from "./admin";
 type Args = Record<string, string>;
@@ -66,6 +73,7 @@ function Header({ v }: { v: View }) {
             </a>
           ))}
         </nav>
+        <ThemeButton />
         {!u ? (
           <a className="btn login" href="/entrar">
             <UserRound />
@@ -123,6 +131,7 @@ function Footer() {
           <div>
             <b>Escola</b>
             <a href="/cursos">Cursos</a>
+            <a href="/cursos-gratuitos">Comece grátis</a>
             <a href="/a-escola">A escola</a>
             <a href="/empresas">Para empresas</a>
           </div>
@@ -151,6 +160,7 @@ function Footer() {
 }
 export function Site({ v, args }: { v: View; args: Args }) {
   const [a, b] = v.path;
+  if (a === "cursos-gratuitos") return <Campaign v={v} />;
   let screen;
   if (!a || (a === "cursos" && !b)) screen = <Catalog v={v} args={args} />;
   else if (a === "cursos")
@@ -202,7 +212,7 @@ export function CourseCard({ c, v }: { c: Course; v: View }) {
           <h3>{c.title}</h3>
           <Meta c={c} />
           <div className="spread bottom">
-            <strong>{c.price}</strong>
+            <strong>Gratuito</strong>
             <span>Ver curso</span>
           </div>
         </div>
@@ -281,7 +291,7 @@ function Catalog({ v, args }: { v: View; args: Args }) {
               <em>começa aqui.</em>
             </h1>
             <p>
-              Aprenda com cursos de segurança do trabalho, engenharia e
+              Explore cursos gratuitos de segurança do trabalho, engenharia e
               qualificação profissional.
             </p>
             {search}
@@ -381,7 +391,7 @@ function Catalog({ v, args }: { v: View; args: Args }) {
           <h2>Treinamentos para empresas</h2>
           <p>Organize uma turma de acordo com as necessidades da sua equipe.</p>
           <a className="btn yellow" href="/empresas">
-            Solicitar orçamento
+            Organizar uma turma
           </a>
         </div>
       </section>
@@ -401,7 +411,7 @@ export function Detail({
     job = useJob();
   const groups = [...new Set(c.lessons.map((l) => l.module))];
   const student = v.user?.role === "student",
-    quote = c.access === "quote";
+    group = c.access === "group";
   const enrolled = e?.status === "active";
   const btn = e
     ? enrolled
@@ -411,13 +421,13 @@ export function Detail({
           ? "Continuar curso"
           : "Começar curso"
       : tally(e).state
-    : quote
-      ? "Solicitar orçamento"
+    : group
+      ? "Organizar uma turma"
       : c.access === "request"
         ? "Solicitar acesso"
         : "Quero me matricular";
   async function enroll() {
-    if (quote)
+    if (group && !e)
       return location.assign("/empresas?curso=" + encodeURIComponent(c.title));
     if (!v.user) return location.assign("/entrar?voltar=/cursos/" + c.slug);
     if (!student) return location.assign("/admin/cursos/" + c.id);
@@ -438,7 +448,7 @@ export function Detail({
           <Meta c={c} />
           {!preview && (
             <a className="btn yellow wide mobile-offer" href="#matricula">
-              {v.user && !student && !quote ? "Editar curso" : btn}
+              {v.user && !student && !group ? "Editar curso" : btn}
             </a>
           )}
           {c.demo && (
@@ -463,16 +473,32 @@ export function Detail({
                 ))}
             </details>
           ))}
+          {c.exams.length > 0 && (
+            <>
+              <h2>Provas</h2>
+              {c.exams.map((x) => (
+                <p key={x.id}>
+                  <b>{x.title}</b> ·{" "}
+                  {x.module ? "Após " + x.module : "Final do curso"} · mínimo{" "}
+                  {x.pass}/100 ·{" "}
+                  {x.limit
+                    ? x.limit + (x.limit === 1 ? " tentativa" : " tentativas")
+                    : "tentativas ilimitadas"}
+                </p>
+              ))}
+            </>
+          )}
           <h2>Para quem é o curso</h2>
           <p>{c.audience || "Público em geral."}</p>
           <h3>Requisitos</h3>
           <p>{c.requirements || "Sem pré-requisitos."}</p>
           <h3>Conclusão e certificado</h3>
           <p>
-            {quote
+            {group && !c.lessons.some((l) => l.required)
               ? "Combine os critérios com a equipe da escola."
               : "Conclua as aulas obrigatórias" +
-                (c.review ? " e obtenha aprovação na avaliação" : "") +
+                (c.exams.length ? " e passe nas provas online" : "") +
+                (c.review ? " e obtenha aprovação na avaliação externa" : "") +
                 (c.practical ? " e cumpra a etapa prática" : "") +
                 "."}{" "}
             {c.cert}
@@ -482,7 +508,7 @@ export function Detail({
           <img src={c.cover} alt="" />
           <div>
             <Mode mode={c.mode} />
-            <h2>{c.price}</h2>
+            <h2>Gratuito</h2>
             <p>
               <GraduationCap />
               {c.language}
@@ -502,12 +528,32 @@ export function Detail({
             >
               {preview
                 ? "Prévia do aluno"
-                : v.user && !student && !quote
+                : v.user && !student && !group
                   ? "Editar curso"
                   : btn}
             </button>
+            {group &&
+              !e &&
+              c.lessons.some((l) => l.required) &&
+              (!v.user || student) && (
+                <button
+                  className="btn line wide cohortAccess"
+                  disabled={preview || job.busy}
+                  onClick={() =>
+                    job.run(async () => {
+                      if (!v.user)
+                        return location.assign(
+                          "/entrar?voltar=/cursos/" + c.slug,
+                        );
+                      show(await api("enroll", { id: c.id }));
+                    })
+                  }
+                >
+                  Já tenho turma · Pedir acesso
+                </button>
+              )}
             {job.note}
-            {!v.user && !quote && (
+            {!v.user && !group && (
               <small>
                 Já é aluno?{" "}
                 <a className="link" href={"/entrar?voltar=/cursos/" + c.slug}>
@@ -734,81 +780,6 @@ function Auth({ v, args }: { v: View; args: Args }) {
     </div>
   );
 }
-function Business({ v, args }: { v: View; args: Args }) {
-  const [sent, setSent] = useState(false),
-    job = useJob();
-  return (
-    <div className="wrap page split">
-      <div>
-        <h1>Treine sua equipe</h1>
-        <p className="lead">
-          Conte à EPREST o que sua empresa precisa. Informe o curso, a cidade e
-          o número de participantes.
-        </p>
-        <img
-          className="feature"
-          src="/fotos/6.webp"
-          alt="Equipe em treinamento"
-        />
-      </div>
-      <div className="surface formpanel">
-        {sent ? (
-          <>
-            <h2>Solicitação registrada</h2>
-            <p>
-              {v.demo
-                ? "O orçamento de teste está no painel de gestão local."
-                : "A equipe recebeu sua solicitação no painel."}
-            </p>
-            <a className="link" href="/cursos">
-              Ver cursos
-            </a>
-          </>
-        ) : (
-          <form
-            className="stack"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const data = Object.fromEntries(new FormData(e.currentTarget));
-              job.run(async () => {
-                await api("quote", data);
-                setSent(true);
-              });
-            }}
-          >
-            <h2>Solicitar orçamento</h2>
-            <Field label="Nome e empresa">
-              <input required minLength={2} name="name" />
-            </Field>
-            <Field label="E-mail">
-              <input
-                name="email"
-                type="email"
-                required
-                defaultValue={v.user?.email}
-              />
-            </Field>
-            <Field label="Curso ou assunto">
-              <input
-                name="subject"
-                required
-                defaultValue={args.curso}
-                minLength={2}
-              />
-            </Field>
-            <Field label="Mensagem">
-              <textarea required name="message" minLength={2} rows={4} />
-            </Field>
-            {job.note}
-            <button disabled={job.busy} className="btn">
-              Enviar solicitação
-            </button>
-          </form>
-        )}
-      </div>
-    </div>
-  );
-}
 function Institution({ v }: { v: View }) {
   const a = v.path[0],
     job = useJob();
@@ -847,58 +818,5 @@ function Institution({ v }: { v: View }) {
         </form>
       </div>
     );
-  if (a === "a-escola")
-    return (
-      <div className="wrap page split">
-        <div>
-          <h1>Escola da Prevenção</h1>
-          <p className="lead">
-            A EPREST atua na formação e atualização de profissionais em
-            segurança do trabalho, engenharia e qualificação profissional.
-          </p>
-          <h2>Como ensinamos</h2>
-          <p>
-            A escola combina materiais de leitura e aulas em vídeo. De acordo
-            com a formação, o curso pode ser online, semipresencial ou
-            presencial na empresa.
-          </p>
-          <h2>Equipe pedagógica</h2>
-          <p>Walter Fonseca, Daniela Nogueira, Elda Fonseca e Amanda Klein.</p>
-          <div className="row">
-            <a className="btn" href="/cursos">
-              Conhecer cursos
-            </a>
-            <a href="/empresas" className="btn line">
-              Para empresas
-            </a>
-          </div>
-        </div>
-        <img
-          className="feature"
-          alt="Profissional de engenharia consultando projeto"
-          src="/fotos/5.webp"
-        />
-      </div>
-    );
-  return (
-    <div className="wrap page prose">
-      <h1>
-        {a === "termos"
-          ? "Termos de uso da versão local"
-          : "Privacidade na versão local"}
-      </h1>
-      <p>
-        {a === "termos"
-          ? "Use esta versão para avaliar as funcionalidades do portal. As aulas, cargas horárias e matrículas de demonstração são fictícias. O progresso registrado não habilita para o trabalho nem gera certificação oficial. Não publique conteúdo sem autorização."
-          : "O portal armazena nome, e-mail, senha protegida, matrículas, registros de acesso, mensagens e progresso para autenticação, acompanhamento e suporte. A sessão usa um cookie de 12 horas. A equipe administrativa pode consultar os dados necessários à operação. Neste teste, os dados permanecem na instalação até que o operador os remova. Se configurado, o serviço de e-mail recebe o destinatário e a mensagem."}
-      </p>
-      <p>
-        Use dados fictícios. Para correção ou exclusão dos registros de teste,
-        fale com quem administra a instalação local.
-      </p>
-      <a className="link" href="/cursos">
-        Ver cursos
-      </a>
-    </div>
-  );
+  return a === "a-escola" ? <School /> : <Policies terms={a === "termos"} />;
 }

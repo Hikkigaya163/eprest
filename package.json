@@ -1,6 +1,6 @@
 {
   "name": "eprest-local",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "engines": {
     "node": ">=22.14.0"
@@ -15,8 +15,6 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "0.6.4",
-    "@fontsource-variable/manrope": "^5.2.5",
-    "@fontsource-variable/inter": "^5.2.5",
     "next": "16.5.3",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
@@ -28,7 +26,8 @@
     "tailwindcss": "^4.2.0",
     "@tailwindcss/postcss": "^4.2.0",
     "clsx": "^2.1.1",
-    "tailwind-merge": "^3.5.0"
+    "tailwind-merge": "^3.5.0",
+    "@fontsource-variable/montserrat": "^5.2.5"
   },
   "devDependencies": {
     "@types/node": "^24",
