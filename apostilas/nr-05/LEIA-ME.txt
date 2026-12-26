@@ -1,0 +1,61 @@
+EPREST • Escola da Prevenção
+NR-05 • Curso de CIPA • Módulos 01 a 04
+Edição para revisão técnica e pedagógica
+
+COMO ABRIR
+
+1. Extraia o ZIP inteiro. No Windows, clique com o botão direito e escolha “Extrair tudo”.
+2. Abra o index.html da pasta principal no Edge, no Chrome ou em outro navegador atualizado.
+3. Escolha “Ler”, “PDF” ou “Conferir original”. Clique na foto de um módulo para abrir a respectiva página de apresentação.
+4. Na conferência, navegue pelas setas, digite a página ou use a lupa para ampliar. Ao mudar de capítulo, o painel acompanha a leitura.
+
+Cada uma das oito apostilas HTML também funciona sozinha, sem internet. O sumário dá acesso aos capítulos e aos controles de tamanho do texto. Use a lupa para pesquisar palavras com ou sem acento. A retomada da leitura depende do armazenamento local do navegador. Não há transmissão de progresso ao portal.
+
+Mantenha a estrutura das pastas para usar o índice, a comparação e os PDFs. Os links de fontes externas exigem conexão. As imagens nas pastas originais destinam-se à conferência editorial.
+
+CONTEÚDO
+
+01 • A CIPA e suas atribuições
+01.01  NR-05 de 2019 • edição histórica
+01.02  CIPA na prática
+01.03  Assédio moral e sexual
+
+02 • Proteção individual e auditiva
+02.01  Equipamentos de proteção individual
+02.02  Proteção auditiva
+
+03 • Saúde e primeiros socorros
+03.01  Prevenção de IST
+03.02  Primeiros socorros
+
+04 • Prevenção e combate a incêndios
+04.01  Prevenção e combate a incêndios
+
+PARA CRIAR UMA NOVA APOSTILA
+
+1. Abra Modelo-EPREST.html no navegador ou use “Criar apostila” no índice principal.
+2. Edite o exemplo, escolha “Nova apostila” ou clique em “Abrir HTML” e selecione qualquer uma das oito páginas de leitura. Use a página da apostila, sem selecionar o índice.
+3. Troque o curso, o módulo, o número da apostila e o total de apostilas no módulo. Ajuste título, subtítulo, capa, texto e créditos. Para aproveitar apenas o formato e a capa, use “Limpar texto”.
+4. Coloque cada título de capítulo em uma linha iniciada por # e um espaço. O próprio editor explica as demais marcações. Use os botões para adicionar listas, tabelas, avisos e imagens.
+5. Confira na prévia as imagens, tabelas, referências e títulos. A cópia adapta blocos especiais para edição. Não inclui o painel dos originais, os links entre arquivos nem os filtros específicos dos quadros históricos.
+6. Use “Baixar HTML” antes de fechar o editor. Guarde a cópia em seu computador. O arquivo pode ser reaberto no editor. Para gerar o PDF, abra a cópia no navegador e escolha “Imprimir / PDF”.
+7. A cópia tem sumário, busca, controles de leitura e impressão próprios. O índice da coleção é fixo e não adiciona automaticamente outras apostilas.
+
+NOTAS DE REVISÃO
+
+O módulo 01 mantém as três edições anteriores. Consulte também Modulo-01/LEIA-ME.txt. A primeira apostila reproduz uma versão de 2019 e deve ser identificada como histórica.
+
+Os módulos 02, 03 e 04 adaptam cinco arquivos de origem, com 273 páginas. O texto foi reorganizado em 59 capítulos, com exemplos, referências e correções. A numeração de origem corresponde à posição da página no PDF, inclusive as capas.
+
+• M2 AP1 — O material de origem troca a identificação dos deveres na página 7. A versão didática separa as responsabilidades da organização e do trabalhador, bem como a validade do certificado e a vida útil do EPI.
+• M2 AP2 — Foram revistas as orientações sobre avaliação auditiva, seleção e uso do protetor, com referência às NR-06, NR-07 e NR-15.
+• M3 AP1 — Adaptação educativa do manual de bolso do Ministério da Saúde de 2006. A conferência inclui as 111 páginas históricas. Os esquemas de tratamento e doses do manual não integram a leitura para os alunos.
+• M3 AP2 — Orientação inicial para adultos, com referências de primeiros socorros. Valide as condutas com a equipe de saúde e complemente a leitura com treinamento prático.
+• M4 AP1 — O conteúdo sobre a NR-23 precisa ser relacionado ao plano de emergência, à legislação estadual e ao projeto do estabelecimento.
+• Na conferência, oito páginas com imagens de lesões foram apresentadas por meio de descrições. São a página 24 de M2 AP1 e as páginas 13, 25, 28, 29, 30, 31 e 37 de M3 AP2.
+
+ANTES DA PUBLICAÇÃO
+
+Preserve os créditos de origem. Solicite ao responsável técnico a revisão dos materiais e a verificação do conteúdo programático, da carga horária, das atividades e das condições aplicáveis ao treinamento. Esta coleção organiza as apostilas recebidas e não certifica o atendimento integral à NR-05.
+
+O portal EPREST v4 aceita PDF no campo de material da aula. Há um PDF por apostila na pasta pdf de cada módulo. A abertura do HTML dentro da sala de aula depende de integração com o portal. Nenhum arquivo do site foi alterado.
