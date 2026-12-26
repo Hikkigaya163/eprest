@@ -1,0 +1,483 @@
+import { z } from "zod";
+import { randomInt } from "node:crypto";
+import * as OTP from "otpauth";
+import QRCode from "qrcode";
+import {
+  db,
+  ensure,
+  Issue,
+  digest,
+  uid,
+  key,
+  demoMode,
+  verify,
+  password,
+  enrolls,
+  events,
+  type Q,
+} from "./db";
+import {
+  courseSchema,
+  checkCourse,
+  canFinish,
+  tally,
+  type User,
+  type Content,
+} from "./model";
+const mail = z.string().trim().toLowerCase().email().max(190);
+const title = z.string().trim().min(2).max(130);
+const message = z.string().trim().min(2).max(3000);
+const pw = z.string().min(8).max(128);
+const keyId = z.string().regex(/^[a-z0-9-]{1,100}$/);
+const limits = new Map<string, number[]>();
+function limit(id: string, n = 12) {
+  const now = Date.now(),
+    list = (limits.get(id) || []).filter((t) => now - t < 60000);
+  ensure(list.length < n, "Muitas tentativas. Aguarde um minuto.", 429);
+  limits.set(id, [...list, now]);
+  if (limits.size > 3000) limits.clear();
+}
+async function send(email: string, subject: string, text: string) {
+  if (demoMode || !process.env.RESEND_API_KEY || !process.env.MAIL_FROM) {
+    console.log("[EPREST local]", email, subject, text);
+    return false;
+  }
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + process.env.RESEND_API_KEY,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: process.env.MAIL_FROM,
+      to: email,
+      subject,
+      text,
+    }),
+  });
+  ensure(
+    res.ok,
+    "O serviço de e-mail não aceitou o envio. Confira as configurações.",
+    502,
+  );
+  return true;
+}
+async function sign(q: Q, u: User) {
+  const token = key();
+  await q("DELETE FROM sessions WHERE expires<=now()");
+  await q("INSERT INTO sessions VALUES ($1,$2, now()+interval '12 hours')", [
+    digest(token),
+    u.id,
+  ]);
+  await events(q, u, "Entrou no portal");
+  return { token, go: u.role === "student" ? "/portal" : "/admin" };
+}
+async function auth(q: Q, a: string, b: any) {
+  const email = mail.parse(b.email);
+  limit(email);
+  const [u] = await q("select * from people where email=$1", [email]);
+  if (a === "login") {
+    ensure(
+      u && !u.demo && verify(pw.parse(b.password), u.password),
+      "E-mail ou senha inválidos.",
+      401,
+    );
+    if (u.role !== "student") {
+      const secret = u.secret || new OTP.Secret({ size: 20 }).base32;
+      if (!u.secret)
+        await q("update people set secret=$2 where id=$1", [u.id, secret]);
+      const totp = new OTP.TOTP({ issuer: "EPREST", label: email, secret });
+      if (!b.code)
+        return {
+          mfa: true,
+          qr: u.enabled ? "" : await QRCode.toDataURL(totp.toString()),
+          secret: u.enabled ? "" : secret,
+        };
+      ensure(
+        totp.validate({ token: String(b.code), window: 1 }) !== null,
+        "Código do autenticador incorreto.",
+        400,
+      );
+      if (!u.enabled)
+        await q("UPDATE people SET enabled=true where id=$1", [u.id]);
+    }
+    return sign(q, u);
+  }
+  if (a === "register")
+    ensure(!u, "Já existe uma conta com esse e-mail. Tente entrar.", 409);
+  if (a === "recover" && (!u || u.demo)) return { pending: true };
+  if (!b.code) {
+    limit("mail-" + email, 4);
+    const val = randomInt(100000, 1000000).toString();
+    await q(
+      "INSERT INTO codes VALUES($1,$2,$3,now()+interval '15 minutes') ON CONFLICT(email) DO UPDATE SET token=excluded.token,kind=excluded.kind,expires=excluded.expires",
+      [email, digest(val), a],
+    );
+    const sent = await send(
+      email,
+      "EPREST • código de verificação",
+      "Seu código de uso único é " + val + ". Ele expira em 15 minutos.",
+    );
+    return { pending: true, local: !sent && demoMode ? val : undefined };
+  }
+  const hash = password(pw.parse(b.password));
+  const code = await q(
+    "delete from codes where email=$1 AND token=$2 AND expires>now() AND kind=$3 returning email",
+    [email, digest(String(b.code)), a],
+  );
+  ensure(code.length, "Código incorreto ou expirado.", 400);
+  if (a === "register") {
+    const [p] = await q(
+      "INSERT INTO people(id,name,email,password) VALUES($1,$2,$3,$4) returning *",
+      [uid(), title.parse(b.name), email, hash],
+    );
+    return sign(q, p);
+  }
+  await q("update people set password=$1 where email=$2", [hash, email]);
+  await q("delete from sessions where uid=$1", [u.id]);
+  return { reset: true };
+}
+export async function updateProgress(q: Q, user: User, b: any) {
+  const [e] = await enrolls(q, user.id, keyId.parse(b.id), true);
+  ensure(e?.status === "active");
+  const lesson = e.course.lessons.find((l) => l.id === b.lesson);
+  ensure(lesson, "Esta aula não faz parte da sua matrícula.", 404);
+  const last = e.progress[lesson.id];
+  const position = z.number().min(0).max(86400).optional().parse(b.position);
+  const stamp = z
+    .number()
+    .int()
+    .min(0)
+    .max(Date.now() + 300000)
+    .parse(b.stamp);
+  const newer = stamp >= (last?.stamp || 0);
+  const done = last?.done || b.done === true;
+  if (!newer && (!b.done || last.done)) return { saved: true, old: true };
+  e.progress[lesson.id] = {
+    position: newer ? (position ?? last?.position ?? 0) : last.position,
+    done,
+    stamp: Math.max(stamp, last?.stamp || 0),
+  };
+  const latest = Math.max(...Object.values(e.progress).map((l) => l.stamp));
+  const complete = canFinish(e);
+  await q(
+    "update enrollments set progress=$1, last=$2,updated=now(),completed=case when $3 then coalesce(completed,now()) else completed end where id=$4",
+    [
+      JSON.stringify(e.progress),
+      stamp >= latest ? lesson.id : e.last,
+      complete,
+      e.id,
+    ],
+  );
+  if (b.visit || (done && !last?.done))
+    await events(
+      q,
+      user,
+      (done && !last?.done ? "Aula concluída • " : "Acesso à aula • ") +
+        e.course.title +
+        " v" +
+        e.version +
+        " / " +
+        lesson.title,
+    );
+  return { saved: true, complete };
+}
+async function filesOk(q: Q, c: Content) {
+  for (const [id, mime] of c.lessons
+    .flatMap((l) => [
+      [l.video, "video/"],
+      [l.pdf, "application/pdf"],
+      [l.vtt, "text/vtt"],
+    ])
+    .concat([
+      [c.cover.startsWith("/arquivo/") ? c.cover.slice(9) : "", "image/"],
+    ])) {
+    if (!id || (demoMode && ["intro", "sub", "guia"].includes(id))) continue;
+    const [row] = await q("select mime from assets where id=$1", [id]);
+    ensure(
+      row?.mime.startsWith(mime),
+      "Confira o tipo e o envio dos arquivos.",
+      400,
+    );
+  }
+}
+export async function perform(
+  a: string,
+  b: any,
+  user: User | null,
+  token: string,
+): Promise<any> {
+  const { q, tx } = await db();
+  if (a === "logout") {
+    await q("delete from sessions where token=$1", [digest(token)]);
+    return { logout: true, go: "/" };
+  }
+  if (a === "demo") {
+    ensure(demoMode && ["aluno", "admin", "owner"].includes(b.id));
+    const [p] = await q("select * from people where id=$1 and demo=true", [
+      b.id,
+    ]);
+    ensure(p, "Contas de exemplo indisponíveis.", 404);
+    return sign(q, p);
+  }
+  if (["register", "login", "recover"].includes(a))
+    return tx((q) => auth(q, a, b));
+  if (a === "quote") {
+    const email = mail.parse(b.email);
+    limit("quote-" + email, 4);
+    await q(
+      "INSERT INTO tickets(id,kind,name,email,subject,message) VALUES ($1,'Orçamento',$2,$3,$4,$5)",
+      [
+        uid(),
+        title.parse(b.name),
+        email,
+        title.parse(b.subject),
+        message.parse(b.message),
+      ],
+    );
+    return { ok: true };
+  }
+  ensure(user, "Entre novamente para continuar.", 401);
+  if (a === "profile") {
+    await q("UPDATE people SET name=$1 where id=$2", [
+      title.parse(b.name),
+      user.id,
+    ]);
+    return { ok: true };
+  }
+  if (user.role === "student") {
+    if (a === "favorite") {
+      const id = keyId.parse(b.id);
+      if (b.value === true)
+        await q(
+          "insert into favorites select $1,id from courses where id=$2 and version>0 and not archived on conflict do nothing",
+          [user.id, id],
+        );
+      else
+        await q("delete from favorites where uid=$1 and cid=$2", [user.id, id]);
+      return { ok: true };
+    }
+    if (a === "enroll") {
+      return tx(async (q) => {
+        const [c] = await q(
+          "SELECT c.*,v.content FROM courses c JOIN versions v ON v.cid=c.id AND v.version=c.version WHERE c.id=$1 and not c.archived FOR UPDATE OF c",
+          [keyId.parse(b.id)],
+        );
+        ensure(
+          c && c.content.access !== "quote",
+          "Curso indisponível para matrícula.",
+          400,
+        );
+        const status = c.content.access === "open" ? "active" : "pending";
+        await q(
+          "INSERT INTO enrollments(id,uid,cid,version,status) VALUES ($1,$2,$3,$4,$5) on conflict(uid,cid) do nothing",
+          [uid(), user.id, c.id, c.version, status],
+        );
+        const [e] = await q(
+          "select id,status from enrollments where uid=$1 and cid=$2",
+          [user.id, c.id],
+        );
+        await events(q, user, "Matrícula • " + c.content.title);
+        return {
+          go: e.status === "active" ? "/portal/aula/" + e.id : "/portal",
+        };
+      });
+    }
+    if (a === "progress") return tx((q) => updateProgress(q, user, b));
+    if (a === "ticket") {
+      const [e] = await enrolls(q, user.id, keyId.parse(b.id));
+      ensure(e && e.status === "active");
+      const cert = b.kind === "Certificado";
+      if (cert) ensure(e.completed && e.course.allowCert);
+      await q(
+        "insert into tickets (id,uid,kind,name,email,subject,message,enrollment) values($1,$2,$3,$4,$5,$6,$7,$8) on conflict do nothing",
+        [
+          uid(),
+          user.id,
+          cert ? "Certificado" : "Dúvida",
+          user.name,
+          user.email,
+          e.course.title,
+          cert
+            ? "Solicito a análise para certificação."
+            : message.parse(b.message),
+          e.id,
+        ],
+      );
+      return { ok: true };
+    }
+    throw new Issue("Sem permissão.", 403);
+  }
+  ensure(user.role === "owner" || user.role === "admin");
+  if (a === "access" || a === "evidence") {
+    const data = await tx(async (q) => {
+      const [e] = await enrolls(q, undefined, keyId.parse(b.id), true);
+      ensure(e);
+      const reason = message.parse(b.reason);
+      if (a === "access") {
+        const status = z
+          .enum(["active", "declined", "suspended"])
+          .parse(b.status);
+        await q(
+          "update enrollments set status=$1,reason=$2,updated=now() where id=$3",
+          [status, reason, e.id],
+        );
+        await events(
+          q,
+          user,
+          { active: "Liberação", declined: "Recusa", suspended: "Suspensão" }[
+            status
+          ] +
+            " • " +
+            e.person!.email +
+            " / " +
+            e.course.title +
+            " • " +
+            reason,
+        );
+        return {
+          email: e.person!.email,
+          text:
+            e.course.title +
+            " • " +
+            {
+              active: "Acesso liberado",
+              declined: "Pedido recusado",
+              suspended: "Acesso suspenso",
+            }[status] +
+            " • " +
+            reason,
+        };
+      }
+      ensure(
+        e.status === "active" &&
+          tally(e).pct === 100 &&
+          !e.completed &&
+          (e.course.practical || e.course.review),
+      );
+      await q(
+        "update enrollments set evidence=$1,completed=now(),updated=now() where id=$2",
+        [reason, e.id],
+      );
+      await events(q, user, "Requisitos validados • " + e.id + " • " + reason);
+    });
+    if (data)
+      try {
+        await send(data.email, "EPREST • matrícula", data.text);
+      } catch {
+        return {
+          warning: "Matrícula atualizada. Falha ao enviar a notificação.",
+        };
+      }
+    return { ok: true };
+  }
+  if (a === "answer") {
+    const answer = message.parse(b.answer),
+      status = z
+        .enum(["Respondido", "Em análise", "Encerrado"])
+        .parse(b.status);
+    const [t] = await q(
+      "update tickets set answer=$1,status=$2 where id=$3 returning *",
+      [answer, status, keyId.parse(b.id)],
+    );
+    ensure(t);
+    await events(q, user, "Resposta • " + t.kind + " / " + t.subject);
+    try {
+      await send(t.email, "EPREST • " + t.subject, answer);
+    } catch {
+      return { warning: "Resposta registrada. Falha ao enviar o e-mail." };
+    }
+    return { ok: true };
+  }
+  if (a === "export") {
+    ensure(user.role === "owner");
+    await events(q, user, "Exportação de matrículas solicitada");
+    return { ok: true };
+  }
+  if (a === "role") {
+    ensure(user.role === "owner" && user.id !== b.id);
+    const role = z.enum(["student", "admin", "owner"]).parse(b.role);
+    return tx(async (q) => {
+      const [p] = await q(
+        "select * from people where id=$1 and demo=false for update",
+        [keyId.parse(b.id)],
+      );
+      ensure(p);
+      await q("update people set role=$1 where id=$2", [role, p.id]);
+      await q("delete from sessions where uid=$1", [p.id]);
+      await events(
+        q,
+        user,
+        "Perfil de " + p.email + " modificado para " + role,
+      );
+      return { ok: true };
+    });
+  }
+  if (a === "archive") {
+    const [r] = await q(
+      "update courses set archived=not archived,revision=revision+1 where id=$1 returning slug,archived",
+      [keyId.parse(b.id)],
+    );
+    ensure(r);
+    await events(q, user, (r.archived ? "Arquivou " : "Restaurou ") + r.slug);
+    return { ok: true };
+  }
+  if (a === "save") {
+    const c = courseSchema.parse(b.content),
+      id = b.id ? keyId.parse(b.id) : uid(),
+      publish = b.publish === true;
+    ensure(c.title, "Informe o título do curso.", 400);
+    if (publish) {
+      const err = checkCourse(c);
+      ensure(!err, err, 400);
+    }
+    return tx(async (q) => {
+      await filesOk(q, c);
+      let slug =
+        c.title
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "")
+          .slice(0, 70) || "curso";
+      if (!b.id) {
+        if ((await q("select id from courses where slug=$1", [slug])).length)
+          slug += "-" + id.slice(0, 6);
+        await q("INSERT INTO courses(id,slug) values($1,$2)", [id, slug]);
+      }
+      const [old] = await q("SELECT * from courses where id=$1 FOR UPDATE", [
+        id,
+      ]);
+      ensure(
+        old && old.revision === (b.revision ?? 0),
+        "O curso mudou em outra janela. Reabra antes de editar.",
+        409,
+      );
+      if (publish) {
+        await q("insert into versions values($1,$2,$3)", [
+          id,
+          old.version + 1,
+          JSON.stringify(c),
+        ]);
+        await q(
+          "update courses set version=version+1,draft=null,archived=false,revision=revision+1 where id=$1",
+          [id],
+        );
+      } else
+        await q("update courses set draft=$1,revision=revision+1 where id=$2", [
+          JSON.stringify(c),
+          id,
+        ]);
+      await events(
+        q,
+        user,
+        (publish ? "Publicou versão " + (old.version + 1) : "Salvou rascunho") +
+          " • " +
+          c.title,
+      );
+      return { id, revision: old.revision + 1 };
+    });
+  }
+  throw new Issue("Ação inválida.", 400);
+}

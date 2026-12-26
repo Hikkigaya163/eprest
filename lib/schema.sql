@@ -1,0 +1,41 @@
+CREATE TABLE IF NOT EXISTS people (
+ id text PRIMARY KEY, name text NOT NULL, email text UNIQUE NOT NULL, password text NOT NULL,
+ role text NOT NULL DEFAULT 'student' CHECK(role in ('student','admin','owner')), demo boolean DEFAULT false,
+ secret text, enabled boolean NOT NULL DEFAULT false, created timestamptz DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS sessions (token text PRIMARY KEY, uid text REFERENCES people(id) ON DELETE CASCADE, expires timestamptz NOT NULL);
+CREATE TABLE IF NOT EXISTS codes (email text PRIMARY KEY, token text NOT NULL, kind text NOT NULL, expires timestamptz NOT NULL);
+CREATE TABLE IF NOT EXISTS courses (
+ id text PRIMARY KEY, slug text UNIQUE NOT NULL, version integer DEFAULT 0, draft jsonb,
+ archived boolean DEFAULT false, revision integer DEFAULT 0, created timestamptz DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS versions (
+ cid text REFERENCES courses(id), version integer NOT NULL, content jsonb NOT NULL, PRIMARY KEY(cid,version)
+);
+CREATE TABLE IF NOT EXISTS enrollments (
+ id text PRIMARY KEY, uid text NOT NULL REFERENCES people(id), cid text NOT NULL, version integer NOT NULL,
+ status text NOT NULL CHECK(status in ('pending','active','suspended','declined')), progress jsonb DEFAULT '{}',
+ last text DEFAULT '', updated timestamptz DEFAULT now(), completed timestamptz, evidence text DEFAULT '', reason text DEFAULT '',
+ UNIQUE(uid,cid), FOREIGN KEY(cid,version) REFERENCES versions(cid,version)
+);
+CREATE TABLE IF NOT EXISTS favorites (uid text REFERENCES people(id),cid text REFERENCES courses(id),PRIMARY KEY(uid,cid));
+CREATE TABLE IF NOT EXISTS assets (id text PRIMARY KEY, mime text NOT NULL, name text NOT NULL, owner_id text REFERENCES people(id));
+CREATE TABLE IF NOT EXISTS tickets (
+ id text PRIMARY KEY, uid text REFERENCES people(id), name text, email text, kind text, subject text,
+ message text, answer text DEFAULT '', status text DEFAULT 'Em aberto', enrollment text REFERENCES enrollments(id), created timestamptz DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS unique_cert ON tickets (enrollment) WHERE kind='Certificado';
+CREATE TABLE IF NOT EXISTS events (id bigserial PRIMARY KEY, uid text REFERENCES people(id), event text NOT NULL,created timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS setup (key text PRIMARY KEY);
+CREATE INDEX IF NOT EXISTS enrolled_people ON enrollments(uid,updated);
+CREATE INDEX IF NOT EXISTS messages_person ON tickets(uid,created);
+-- Esta aplicação usa apenas a conexão do servidor, proprietário do esquema privado.
+-- Os papéis sem privilégio de proprietário não recebem acesso direto.
+DO $$ DECLARE tbl text;
+BEGIN
+ FOREACH tbl IN ARRAY ARRAY['people','sessions','codes','courses','versions','enrollments','favorites','assets','tickets','events','setup']
+ LOOP
+ EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY',tbl);
+ EXECUTE format('REVOKE ALL ON %I FROM PUBLIC',tbl);
+ END LOOP;
+END $$;

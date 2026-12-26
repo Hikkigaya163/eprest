@@ -1,0 +1,35 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+title EPREST - Portal local
+echo.
+echo   EPREST - Escola da Prevencao
+echo   Portal local para testes
+echo.
+where node.exe >nul 2>&1
+if errorlevel 1 goto precisa_node
+node -e "const [a,b]=process.versions.node.split('.').map(Number); process.exit(a>22||(a===22&&b>=14)?0:1)"
+if errorlevel 1 goto precisa_node
+where npm.cmd >nul 2>&1
+if errorlevel 1 goto precisa_node
+if exist "node_modules\next\dist\bin\next" goto iniciar
+echo Instalando dependencias. Aguarde a primeira instalacao.
+call npm.cmd ci
+if errorlevel 1 goto falha
+:iniciar
+echo.
+echo Abra http://127.0.0.1:3000 quando o servidor indicar Ready.
+echo Para encerrar, pressione Ctrl+C nesta janela.
+echo.
+call npm.cmd run dev -- --port 3000
+if errorlevel 1 goto falha
+exit /b 0
+:precisa_node
+echo Instale o Node.js 24 com o npm a partir de https://nodejs.org/
+echo Feche esta janela e execute o arquivo de novo.
+pause
+exit /b 1
+:falha
+echo Confira a mensagem acima. Para suporte, consulte o README.md.
+pause
+exit /b 1

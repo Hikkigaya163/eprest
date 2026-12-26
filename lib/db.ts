@@ -1,0 +1,299 @@
+import { PGlite } from "@electric-sql/pglite";
+import { Pool } from "pg";
+import fs from "node:fs/promises";
+import path from "node:path";
+import {
+  randomBytes,
+  createHash,
+  scryptSync,
+  timingSafeEqual,
+  randomUUID,
+} from "node:crypto";
+import { seed } from "./seed";
+import type { Course, Enroll, User, View } from "./model";
+export const demoMode =
+  process.env.EPREST_DEMO !== "0" && !process.env.DATABASE_URL;
+export const folder = path.resolve(
+  process.env.EPREST_DATA || (demoMode ? "dados" : "dados-privados"),
+);
+export class Issue extends Error {
+  constructor(
+    message: string,
+    public status = 400,
+  ) {
+    super(message);
+  }
+}
+export function ensure(
+  c: unknown,
+  m = "Acesso não autorizado.",
+  s = 403,
+): asserts c {
+  if (!c) throw new Issue(m, s);
+}
+export const uid = () => randomUUID();
+export const key = () => randomBytes(32).toString("hex");
+export const digest = (s: string) =>
+  createHash("sha256").update(s).digest("hex");
+export function password(s: string, salt = key()) {
+  return salt + "." + scryptSync(s, salt, 64).toString("hex");
+}
+export function verify(s: string, ph: string) {
+  if (!ph.includes(".")) return false;
+  return timingSafeEqual(
+    Buffer.from(ph),
+    Buffer.from(password(s, ph.split(".")[0])),
+  );
+}
+export type Q = <T = any>(s: string, p?: any[]) => Promise<T[]>;
+type Store = {
+  q: Q;
+  tx: <T>(work: (q: Q) => Promise<T>) => Promise<T>;
+  close: () => Promise<void>;
+};
+const registry = globalThis as typeof globalThis & {
+  __eprest?: Promise<Store>;
+};
+function execute(client: any): Q {
+  return async (s, p = []) => (await client.query(s, p)).rows;
+}
+async function init(): Promise<Store> {
+  if (process.env.VERCEL || process.env.CF_PAGES)
+    throw new Error(
+      "Versão local. Configure o armazenamento persistente antes de hospedar.",
+    );
+  await fs.mkdir(path.join(folder, "files"), { recursive: true });
+  const sql = await fs.readFile(
+    path.join(process.cwd(), "lib", "schema.sql"),
+    "utf8",
+  );
+  let db: Store;
+  if (process.env.DATABASE_URL) {
+    const pool = new Pool({
+      connectionString: process.env.DATABASE_URL,
+      options: "-c search_path=eprest",
+    });
+    await pool.query("CREATE SCHEMA IF NOT EXISTS eprest");
+    await pool.query(sql);
+    db = {
+      q: execute(pool),
+      async tx(fn) {
+        const client = await pool.connect();
+        try {
+          await client.query("BEGIN");
+          const r = await fn(execute(client));
+          await client.query("COMMIT");
+          return r;
+        } catch (e) {
+          await client.query("ROLLBACK");
+          throw e;
+        } finally {
+          client.release();
+        }
+      },
+      close: () => pool.end(),
+    };
+  } else {
+    const pg = new PGlite(path.join(folder, "pg"));
+    await pg.exec(sql);
+    db = {
+      q: execute(pg),
+      tx: (fn) => pg.transaction((t) => fn(execute(t))),
+      close: () => pg.close(),
+    };
+  }
+  await db.tx(async (q) => {
+    const added = await q(
+      "INSERT INTO setup VALUES('initialized') ON CONFLICT DO NOTHING RETURNING key",
+    );
+    if (!added.length) {
+      const [existing] = await q(
+        "SELECT EXISTS(SELECT 1 FROM people WHERE demo) as seeded",
+      );
+      ensure(
+        existing.seeded === demoMode,
+        "Esta pasta usa outro modo. Use um EPREST_DATA separado para os dados privados.",
+      );
+      return;
+    }
+    if (!demoMode) {
+      const email = process.env.OWNER_EMAIL?.trim().toLowerCase(),
+        pw = process.env.OWNER_PASSWORD;
+      ensure(
+        email?.includes("@") && pw && pw.length >= 12,
+        "Configure OWNER_EMAIL e OWNER_PASSWORD com 12 caracteres ou mais.",
+      );
+      await q(
+        "insert into people(id,name,email,password,role) values ($1,'Gestor da EPREST',$2,$3,'owner')",
+        [uid(), email, password(pw)],
+      );
+      return;
+    }
+    for (const [name, id, role] of [
+      ["Marina Santos", "aluno", "student"],
+      ["Rafael Silva", "admin", "admin"],
+      ["Carlos", "owner", "owner"],
+      ["João Lima", "aluno2", "student"],
+    ]) {
+      await q(
+        "insert into people(id,name,email,password,role,demo) values ($1,$2,$3,$4,$5,true)",
+        [id, name, id + "@eprest.test", "", role],
+      );
+    }
+    for (const [n, { slug, content }] of seed.entries()) {
+      await q(
+        "INSERT INTO courses(id,slug,version,created) values ($1,$1,1,now()-$2::integer*interval '1 second')",
+        [slug, n],
+      );
+      await q("INSERT INTO versions values ($1,1,$2)", [
+        slug,
+        JSON.stringify(content),
+      ]);
+    }
+    for (const [i, c] of [
+      "nr-35",
+      "nr-06",
+      "comunicacao",
+      "primeiros-socorros",
+    ].entries()) {
+      const count = [2, 0, 4, 0][i],
+        progress = Object.fromEntries(
+          seed
+            .find((z) => z.slug === c)!
+            .content.lessons.slice(0, count)
+            .map((l) => [l.id, { done: true, position: 0, stamp: 0 }]),
+        );
+      await q(
+        "INSERT INTO enrollments(id,uid,cid,version,status,progress,last,completed,updated) VALUES ($1,$2,$3,1,$4,$5,$6,$7,now()-$8::integer*interval '1 hour')",
+        [
+          uid(),
+          i === 3 ? "aluno2" : "aluno",
+          c,
+          i === 3 ? "pending" : "active",
+          JSON.stringify(progress),
+          count ? "aula-" + Math.min(4, count + 1) : "",
+          count === 4 ? new Date().toISOString() : null,
+          i,
+        ],
+      );
+    }
+  });
+  return db;
+}
+export function db() {
+  return (registry.__eprest ??= init());
+}
+export async function current(token?: string): Promise<User | null> {
+  if (!token) return null;
+  const { q } = await db();
+  const [user] = await q<User>(
+    "SELECT p.id,p.email,p.name,p.role,p.demo FROM sessions s JOIN people p ON p.id=s.uid WHERE s.token=$1 AND s.expires>now()",
+    [digest(token)],
+  );
+  return user && (demoMode || !user.demo) ? user : null;
+}
+export async function events(q: Q, user: User, s: string) {
+  await q("insert into events(uid,event) values($1,$2)", [user.id, s]);
+}
+export async function enrolls(
+  q: Q,
+  person?: string,
+  id?: string,
+  lock = false,
+): Promise<Enroll[]> {
+  const rows = await q(
+    `SELECT e.*,p.name,p.email,c.slug,v.content FROM enrollments e JOIN versions v ON (v.cid=e.cid and v.version=e.version) JOIN people p on p.id=e.uid JOIN courses c ON c.id=e.cid WHERE ($1::text is null OR e.uid=$1) and ($2::text is null OR e.id=$2) ORDER BY e.updated DESC ${lock ? "FOR UPDATE OF e" : ""}`,
+    [person || null, id || null],
+  );
+  return rows.map(({ email, name, content, slug, ...e }) => ({
+    ...e,
+    completed: e.completed?.toISOString() || null,
+    updated: e.updated.toISOString(),
+    course: { ...content, slug, id: e.cid, version: e.version },
+    person: { email, name, id: e.uid },
+  }));
+}
+export function publicInfo(c: Course) {
+  return {
+    ...c,
+    lessons: c.lessons.map((l) => ({
+      ...l,
+      body: "",
+      pdf: "",
+      video: "",
+      vtt: "",
+    })),
+  };
+}
+export async function view(path: string[], user: User | null): Promise<View> {
+  const { q } = await db();
+  const admin = path[0] === "admin" && !!user && user.role !== "student";
+  const owner = admin && user!.role === "owner";
+  const rows = await q(
+    `select c.id,c.slug,c.version,c.archived,c.revision,${admin ? "coalesce(c.draft,v.content)" : "v.content"} as content,c.draft is not null as editing from courses c left join versions v on v.cid=c.id and v.version=c.version ${admin ? "" : "WHERE c.version>0 and not c.archived"} order by c.created desc`,
+  );
+  const courses = rows.map(({ content, ...info }) =>
+    admin
+      ? { ...content, ...info }
+      : publicInfo({
+          ...content,
+          id: info.id,
+          slug: info.slug,
+          version: info.version,
+          archived: false,
+        }),
+  );
+  const isStudent = user?.role === "student";
+  const mine = isStudent ? await enrolls(q, user.id) : [];
+  for (const e of mine) {
+    if (
+      e.status !== "active" ||
+      path[0] !== "portal" ||
+      path[1] !== "aula" ||
+      path[2] !== e.id
+    )
+      e.course = publicInfo(e.course);
+  }
+  const fav = isStudent
+    ? (await q("select cid from favorites where uid=$1", [user.id])).map(
+        (x) => x.cid,
+      )
+    : [];
+  const all = admin
+    ? (await enrolls(q)).map((e) => ({ ...e, course: publicInfo(e.course) }))
+    : [];
+  const tickets =
+    user && (admin || (isStudent && path[0] === "portal"))
+      ? await q(
+          "select *,created::text AS created from tickets " +
+            (admin ? "" : "WHERE uid=$1") +
+            " order by tickets.created desc",
+          admin ? [] : [user.id],
+        )
+      : [];
+  const people = admin
+    ? await q(
+        "select id,name,email,role,demo from people " +
+          (owner ? "" : "where role='student'") +
+          " order by name",
+      )
+    : [];
+  const audit =
+    owner && path[1] === "auditoria"
+      ? await q(
+          "select p.name as who,e.event,e.created::text as created from events e join people p on e.uid=p.id order by e.created desc limit 300",
+        )
+      : [];
+  return {
+    path,
+    user,
+    courses,
+    mine,
+    fav,
+    all,
+    tickets,
+    people,
+    events: audit,
+    demo: demoMode,
+  };
+}

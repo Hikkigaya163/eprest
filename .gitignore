@@ -8,11 +8,3 @@ backups/
 *.tsbuildinfo
 *.log
 next-env.d.ts
-.eprest-key
-**/.eprest-key
-*.sql.gz
-*.dump
-*.pem
-*.key
-*.part
-volume/
