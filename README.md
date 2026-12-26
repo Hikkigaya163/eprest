@@ -2,6 +2,16 @@
 
 Portal local em português com catálogo, sala de aula e gestão. A demonstração funciona sem Docker, sem conta de nuvem e sem chaves de API. A primeira instalação baixa as dependências do npm. As imagens, fontes, o vídeo curto, as legendas e o PDF de teste estão no projeto ou nas dependências.
 
+## Onde encontrar cada parte
+
+| Área | Acesso |
+| --- | --- |
+| Portal v4 | [Aplicação](app/) · [Componentes](components/) · [Serviços e banco](lib/) · [Testes](tests/) |
+| Apostilas | [Catálogo de cursos](apostilas/) · [NR-05 · CIPA, 4 módulos e 8 apostilas](apostilas/nr-05/) |
+| Documentação | [Gestão](docs/GESTAO.md) · [Guia técnico](docs/TECNICO.md) · [Testes de aceite](docs/ACEITE.md) |
+
+Para ler as apostilas no computador, extraia o repositório e abra `apostilas/nr-05/index.html`. Os materiais ficam fora de `public/` e da imagem Docker. O envio ao GitHub não os publica na sala de aula.
+
 ## Versão 4.0 • Windows e VPS com Docker
 
 **Primeiro teste** — Extraia em uma pasta nova. Para aproveitar a v3, leia a seção de atualização antes de iniciar. Para explorar sem dados antigos, abra **INICIAR-WINDOWS.cmd** e acesse [a entrada local](http://127.0.0.1:3000/entrar). Use **Owner Carlos → Contas e cargos**. Escolha um novo cargo para João, confirme e recarregue. Para desfazer todas as alterações nos perfis de exemplo, clique em **Restaurar cargos de teste** como Carlos. Sua própria função fica protegida.
