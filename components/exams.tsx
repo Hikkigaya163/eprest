@@ -457,6 +457,11 @@ function ExamRoom({ e, x }: { e: Enroll; x: Exam }) {
             </p>
           )}
           <div className="row">
+            {e.completed && (
+              <a className="btn yellow" href={"/portal/certificados/" + e.id}>
+                Solicitar certificado
+              </a>
+            )}
             {ready(e, x) && !retry && (
               <button className="btn" onClick={() => start(true)}>
                 Tentar novamente

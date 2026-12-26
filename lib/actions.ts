@@ -1,3 +1,15 @@
+import { deliver, notify, alertTeam, mailAction } from "./mail";
+import {
+  googleAction,
+  manageAccount,
+  requestCertificate,
+  reveal,
+  savePerson,
+  tagAction,
+  validatePerson,
+} from "./people";
+import { phoneValid, phoneMask } from "./shared";
+import { roleLabels } from "./model";
 import { examAction } from "./exams";
 import { z } from "zod";
 import { randomInt } from "node:crypto";
@@ -41,31 +53,6 @@ function limit(id: string, n = 12) {
   limits.set(id, [...list, now]);
   if (limits.size > 3000) limits.clear();
 }
-async function send(email: string, subject: string, text: string) {
-  if (demoMode || !process.env.RESEND_API_KEY || !process.env.MAIL_FROM) {
-    console.log("[EPREST local]", email, subject, text);
-    return false;
-  }
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: "Bearer " + process.env.RESEND_API_KEY,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: process.env.MAIL_FROM,
-      to: email,
-      subject,
-      text,
-    }),
-  });
-  ensure(
-    res.ok,
-    "O serviço de e-mail não aceitou o envio. Confira as configurações.",
-    502,
-  );
-  return true;
-}
 async function sign(q: Q, u: User) {
   const token = key();
   await q("DELETE FROM sessions WHERE expires<=now()");
@@ -82,7 +69,10 @@ async function auth(q: Q, a: string, b: any) {
   const [u] = await q("select * from people where email=$1", [email]);
   if (a === "login") {
     ensure(
-      u && !u.demo && verify(pw.parse(b.password), u.password),
+      u &&
+        !u.blocked &&
+        !u.demo &&
+        verify(z.string().max(128).parse(b.password), u.password),
       "E-mail ou senha inválidos.",
       401,
     );
@@ -109,7 +99,11 @@ async function auth(q: Q, a: string, b: any) {
   }
   if (a === "register")
     ensure(!u, "Já existe uma conta com esse e-mail. Tente entrar.", 409);
-  if (a === "recover" && (!u || u.demo)) return { pending: true };
+  if (a === "register") {
+    validatePerson(b, true);
+    pw.parse(b.password);
+  }
+  if (a === "recover" && (!u || u.demo || u.blocked)) return { pending: true };
   if (!b.code) {
     limit("mail-" + email, 4);
     const val = randomInt(100000, 1000000).toString();
@@ -117,12 +111,12 @@ async function auth(q: Q, a: string, b: any) {
       "INSERT INTO codes VALUES($1,$2,$3,now()+interval '15 minutes') ON CONFLICT(email) DO UPDATE SET token=excluded.token,kind=excluded.kind,expires=excluded.expires",
       [email, digest(val), a],
     );
-    const sent = await send(
-      email,
-      "EPREST • código de verificação",
-      "Seu código de uso único é " + val + ". Ele expira em 15 minutos.",
-    );
-    return { pending: true, local: !sent && demoMode ? val : undefined };
+    return {
+      pending: true,
+      sendCode: val,
+      to: email,
+      recipientName: a === "register" ? b.name : u.name,
+    };
   }
   const hash = password(pw.parse(b.password));
   const code = await q(
@@ -135,10 +129,12 @@ async function auth(q: Q, a: string, b: any) {
       "INSERT INTO people(id,name,email,password) VALUES($1,$2,$3,$4) returning *",
       [uid(), title.parse(b.name), email, hash],
     );
+    await savePerson(q, p.id, validatePerson(b, true), true);
     return sign(q, p);
   }
   await q("update people set password=$1 where email=$2", [hash, email]);
   await q("delete from sessions where uid=$1", [u.id]);
+  await notify(q, "password", email, { nome: u.name });
   return { reset: true };
 }
 export async function updateProgress(q: Q, user: User, b: any) {
@@ -230,9 +226,35 @@ export async function perform(
     ensure(p, "Contas de exemplo indisponíveis.", 404);
     return sign(q, p);
   }
-  if (["register", "login", "recover"].includes(a))
-    return tx((q) => auth(q, a, b));
+  if (["register", "login", "recover"].includes(a)) {
+    const result = await tx((q) => auth(q, a, b));
+    if (!("sendCode" in result) || !result.sendCode) return result;
+    // O registro de falha precisa persistir mesmo se o provedor rejeitar o código.
+    const { sendCode, to, recipientName } = result;
+    try {
+      const sent = await deliver(
+        q,
+        a === "register" ? "register" : "recover",
+        to,
+        { codigo: sendCode, nome: recipientName },
+      );
+      return { pending: true, local: !sent && demoMode ? sendCode : undefined };
+    } catch (err) {
+      await q("delete from codes where email=$1 and token=$2", [
+        to,
+        digest(sendCode),
+      ]);
+      throw err;
+    }
+  }
+  if (["googleStart", "googleVerify", "googleComplete"].includes(a))
+    return googleAction(a, b, sign);
   if (a === "group") {
+    ensure(
+      typeof b.phone === "string" && phoneValid(b.phone),
+      "Informe o telefone com DDD.",
+      400,
+    );
     const email = mail.parse(b.email);
     limit("group-" + email, 4);
     await q(
@@ -242,19 +264,23 @@ export async function perform(
         title.parse(b.name),
         email,
         title.parse(b.subject),
-        message.parse(b.message),
+        "Telefone • " + phoneMask(b.phone) + "\n" + message.parse(b.message),
       ],
     );
+    await alertTeam(q, "turma");
     return { ok: true };
   }
   ensure(user, "Entre novamente para continuar.", 401);
   if (a === "profile") {
-    await q("UPDATE people SET name=$1 where id=$2", [
-      title.parse(b.name),
-      user.id,
-    ]);
+    await tx((q) => savePerson(q, user.id, validatePerson(b)));
     return { ok: true };
   }
+  if (a === "certificate") return requestCertificate(user, b);
+  if (a === "reveal") return reveal(user, b.id);
+  if (a === "tag") return tagAction(user, b);
+  if (a === "deleteAccount" || a === "block") return manageAccount(user, a, b);
+  if (["config", "mailTest", "mailInbox", "mailReply", "mailState"].includes(a))
+    return mailAction(a, b, user);
   if (user.role === "student") {
     if (a === "favorite") {
       const id = keyId.parse(b.id);
@@ -301,29 +327,38 @@ export async function perform(
     if (a === "ticket") {
       const [e] = await enrolls(q, user.id, keyId.parse(b.id));
       ensure(e && e.status === "active");
-      const cert = b.kind === "Certificado";
-      if (cert) ensure(e.completed && e.course.allowCert);
+      ensure(
+        b.kind !== "Certificado",
+        "Use a página Certificados para enviar e confirmar seus dados.",
+        400,
+      );
       await q(
-        "insert into tickets (id,uid,kind,name,email,subject,message,enrollment) values($1,$2,$3,$4,$5,$6,$7,$8) on conflict do nothing",
+        "insert into tickets (id,uid,kind,name,email,subject,message,enrollment) values($1,$2,'Dúvida',$3,$4,$5,$6,$7)",
         [
           uid(),
           user.id,
-          cert ? "Certificado" : "Dúvida",
           user.name,
           user.email,
           e.course.title,
-          cert
-            ? "Solicito a análise para certificação."
-            : message.parse(b.message),
+          message.parse(b.message),
           e.id,
         ],
       );
+      await alertTeam(q, "dúvida");
       return { ok: true };
     }
     throw new Issue("Sem permissão.", 403);
   }
   ensure(user.role === "owner" || user.role === "admin");
-  if (a === "gradeExam") return tx((q) => examAction(q, user, b, true));
+  if (a === "gradeExam") {
+    const r = await tx((q) => examAction(q, user, b, true));
+    const [p] = await q(
+      "select name,email from people p join enrollments e on p.id=e.uid where e.id=$1",
+      [b.id],
+    );
+    if (p) await notify(q, "grade", p.email, { nome: p.name });
+    return r;
+  }
   if (a === "access" || a === "evidence") {
     const data = await tx(async (q) => {
       const [e] = await enrolls(q, undefined, keyId.parse(b.id), true);
@@ -352,6 +387,8 @@ export async function perform(
         );
         return {
           email: e.person!.email,
+          name: e.person!.name,
+          course: e.course.title,
           text:
             e.course.title +
             " • " +
@@ -379,7 +416,11 @@ export async function perform(
     });
     if (data)
       try {
-        await send(data.email, "EPREST • matrícula", data.text);
+        await deliver(q, "access", data.email, {
+          nome: data.name,
+          curso: data.course,
+          mensagem: data.text,
+        });
       } catch {
         return {
           warning: "Matrícula atualizada. Falha ao enviar a notificação.",
@@ -390,7 +431,15 @@ export async function perform(
   if (a === "answer") {
     const answer = message.parse(b.answer),
       status = z
-        .enum(["Respondido", "Em análise", "Encerrado"])
+        .enum([
+          "Respondido",
+          "Em análise",
+          "Encerrado",
+          "Aguardando correção",
+          "Encaminhado para emissão",
+          "Entregue externamente",
+          "Indeferido",
+        ])
         .parse(b.status);
     const [t] = await q(
       "update tickets set answer=$1,status=$2 where id=$3 returning *",
@@ -399,7 +448,11 @@ export async function perform(
     ensure(t);
     await events(q, user, "Resposta • " + t.kind + " / " + t.subject);
     try {
-      await send(t.email, "EPREST • " + t.subject, answer);
+      await deliver(q, "answer", t.email, {
+        nome: t.name,
+        curso: t.subject,
+        mensagem: status + " • " + answer,
+      });
     } catch {
       return { warning: "Resposta registrada. Falha ao enviar o e-mail." };
     }
@@ -418,7 +471,12 @@ export async function perform(
         "select * from people where id=$1 and demo=false for update",
         [keyId.parse(b.id)],
       );
-      ensure(p);
+      ensure(p && !p.blocked);
+      const [actor] = await q(
+        "select role from people where id=$1 and not blocked for update",
+        [user.id],
+      );
+      ensure(actor?.role === "owner");
       await q("update people set role=$1 where id=$2", [role, p.id]);
       await q("delete from sessions where uid=$1", [p.id]);
       await events(
@@ -426,6 +484,10 @@ export async function perform(
         user,
         "Perfil de " + p.email + " modificado para " + role,
       );
+      await notify(q, "role", p.email, {
+        nome: p.name,
+        mensagem: roleLabels[role],
+      });
       return { ok: true };
     });
   }
@@ -449,6 +511,18 @@ export async function perform(
     }
     return tx(async (q) => {
       await filesOk(q, c);
+      if (c.tags.length) {
+        c.tags = [...new Set(c.tags)];
+        ensure(
+          (
+            await q("select id from tags where id=any($1::text[]) for share", [
+              c.tags,
+            ])
+          ).length === c.tags.length,
+          "Uma tag foi removida. Reabra o editor.",
+          409,
+        );
+      }
       let slug =
         c.title
           .normalize("NFD")

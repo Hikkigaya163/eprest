@@ -29,6 +29,19 @@ Use dados fictícios. Registre a versão, data, cenário e observações em cada
 | Esgotar as tentativas | A prova permanece sem aprovação e o sistema impede um novo envio. | |
 | Concluir as aulas com prova pendente | O portal exibe 100% das aulas e mantém o curso fora do histórico até a aprovação. | |
 | Pedir uma turma gratuita | O responsável encontra os dados em Solicitações. | |
+| Login e seletores no tema escuro | Login sem indicação de tamanho mínimo. Uma seta em cada campo de categoria, modalidade e ordenação. | |
+| Criar conta | Documento com dígitos inválidos, repetido em outra conta ou telefone incompleto impedem o cadastro. | |
+| Solicitar certificado de Comunicação de riscos | Curso e conclusão vêm da matrícula. O pedido aparece tanto para Admin como para Owner, sem gerar arquivo. | |
+| Devolver para correção | O aluno revisa e reenvia no mesmo pedido. A equipe confere e atualiza o andamento. | |
+| Bloquear e reativar conta comum | A sessão anterior é invalidada e o aluno pode entrar novamente após a reativação. | |
+| Excluir conta descartável em base isolada | O sistema pede o e-mail. A própria conta e perfis de demonstração são protegidos. | |
+| Cadastrar, renomear e excluir tag | A busca acompanha as alterações. Excluir a tag preserva cursos e matrículas. | |
+| Publicar curso com capa própria | Imagem visível no catálogo, detalhe e anúncio. | |
+| Editar contato, privacidade e WhatsApp | Rodapé e políticas refletem os novos dados. Número vazio oculta o botão. | |
+| Simular envio e consultar Entrada | Apenas o Owner pode operar a central. Nenhuma mensagem sai da demonstração. | |
+| Conferir Google em ambiente privado configurado | Novo aluno informa dados obrigatórios e confirma os termos. Novo acesso à conta concluída abre o portal. | |
+| Conferir Resend em domínio de teste autorizado | Verificar entrega, responder pelo destinatário, consultar a entrada e testar a resposta pelo painel. | |
+| Abrir no celular e navegar por teclado | Leitura, foco, menus e formulários acessíveis no modo claro e escuro, inclusive com WhatsApp ativo. | |
 | Gerenciar equipe | Apenas o owner pode alterar funções de outras contas convencionais. | |
 | Parar e reiniciar o servidor | Rascunhos, matrículas, progresso e anexos continuam disponíveis. | |
 | Restaurar cópia com servidor parado | A conta de teste abre a mesma aula com progresso salvo. | |

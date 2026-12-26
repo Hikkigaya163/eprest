@@ -1,3 +1,6 @@
+import { checkDataKey } from "./vault";
+import { configView } from "./mail";
+import { identity } from "./people";
 import { PGlite } from "@electric-sql/pglite";
 import { Pool } from "pg";
 import fs from "node:fs/promises";
@@ -109,82 +112,88 @@ async function init(): Promise<Store> {
       close: () => pg.close(),
     };
   }
-  await db.tx(async (q) => {
-    const added = await q(
-      "INSERT INTO setup VALUES('initialized') ON CONFLICT DO NOTHING RETURNING key",
-    );
-    if (!added.length) {
-      const [existing] = await q(
-        "SELECT EXISTS(SELECT 1 FROM people WHERE demo) as seeded",
+  try {
+    await db.tx(async (q) => {
+      await checkDataKey(q);
+      const added = await q(
+        "INSERT INTO setup VALUES('initialized') ON CONFLICT DO NOTHING RETURNING key",
       );
-      ensure(
-        existing.seeded === demoMode,
-        "Esta pasta usa outro modo. Use um EPREST_DATA separado para os dados privados.",
-      );
-      return;
-    }
-    if (!demoMode) {
-      const email = process.env.OWNER_EMAIL?.trim().toLowerCase(),
-        pw = process.env.OWNER_PASSWORD;
-      ensure(
-        email?.includes("@") && pw && pw.length >= 12,
-        "Configure OWNER_EMAIL e OWNER_PASSWORD com 12 caracteres ou mais.",
-      );
-      await q(
-        "insert into people(id,name,email,password,role) values ($1,'Gestor da EPREST',$2,$3,'owner')",
-        [uid(), email, password(pw)],
-      );
-      return;
-    }
-    for (const [name, id, role] of [
-      ["Marina Santos", "aluno", "student"],
-      ["Rafael Silva", "admin", "admin"],
-      ["Carlos", "owner", "owner"],
-      ["João Lima", "aluno2", "student"],
-    ]) {
-      await q(
-        "insert into people(id,name,email,password,role,demo) values ($1,$2,$3,$4,$5,true)",
-        [id, name, id + "@eprest.test", "", role],
-      );
-    }
-    for (const [n, { slug, content }] of seed.entries()) {
-      await q(
-        "INSERT INTO courses(id,slug,version,created) values ($1,$1,1,now()-$2::integer*interval '1 second')",
-        [slug, n],
-      );
-      await q("INSERT INTO versions values ($1,1,$2)", [
-        slug,
-        JSON.stringify(content),
-      ]);
-    }
-    for (const [i, c] of [
-      "nr-35",
-      "nr-06",
-      "comunicacao",
-      "primeiros-socorros",
-    ].entries()) {
-      const count = [2, 0, 4, 0][i],
-        progress = Object.fromEntries(
-          seed
-            .find((z) => z.slug === c)!
-            .content.lessons.slice(0, count)
-            .map((l) => [l.id, { done: true, position: 0, stamp: 0 }]),
+      if (!added.length) {
+        const [existing] = await q(
+          "SELECT EXISTS(SELECT 1 FROM people WHERE demo) as seeded",
         );
-      await q(
-        "INSERT INTO enrollments(id,uid,cid,version,status,progress,last,completed,updated) VALUES ($1,$2,$3,1,$4,$5,$6,$7,now()-$8::integer*interval '1 hour')",
-        [
-          uid(),
-          i === 3 ? "aluno2" : "aluno",
-          c,
-          i === 3 ? "pending" : "active",
-          JSON.stringify(progress),
-          count ? "aula-" + Math.min(4, count + 1) : "",
-          count === 4 ? new Date().toISOString() : null,
-          i,
-        ],
-      );
-    }
-  });
+        ensure(
+          existing.seeded === demoMode,
+          "Esta pasta usa outro modo. Use um EPREST_DATA separado para os dados privados.",
+        );
+        return;
+      }
+      if (!demoMode) {
+        const email = process.env.OWNER_EMAIL?.trim().toLowerCase(),
+          pw = process.env.OWNER_PASSWORD;
+        ensure(
+          email?.includes("@") && pw && pw.length >= 12,
+          "Configure OWNER_EMAIL e OWNER_PASSWORD com 12 caracteres ou mais.",
+        );
+        await q(
+          "insert into people(id,name,email,password,role) values ($1,'Gestor da EPREST',$2,$3,'owner')",
+          [uid(), email, password(pw)],
+        );
+        return;
+      }
+      for (const [name, id, role] of [
+        ["Marina Santos", "aluno", "student"],
+        ["Rafael Silva", "admin", "admin"],
+        ["Carlos", "owner", "owner"],
+        ["João Lima", "aluno2", "student"],
+      ]) {
+        await q(
+          "insert into people(id,name,email,password,role,demo) values ($1,$2,$3,$4,$5,true)",
+          [id, name, id + "@eprest.test", "", role],
+        );
+      }
+      for (const [n, { slug, content }] of seed.entries()) {
+        await q(
+          "INSERT INTO courses(id,slug,version,created) values ($1,$1,1,now()-$2::integer*interval '1 second')",
+          [slug, n],
+        );
+        await q("INSERT INTO versions values ($1,1,$2)", [
+          slug,
+          JSON.stringify(content),
+        ]);
+      }
+      for (const [i, c] of [
+        "nr-35",
+        "nr-06",
+        "comunicacao",
+        "primeiros-socorros",
+      ].entries()) {
+        const count = [2, 0, 4, 0][i],
+          progress = Object.fromEntries(
+            seed
+              .find((z) => z.slug === c)!
+              .content.lessons.slice(0, count)
+              .map((l) => [l.id, { done: true, position: 0, stamp: 0 }]),
+          );
+        await q(
+          "INSERT INTO enrollments(id,uid,cid,version,status,progress,last,completed,updated) VALUES ($1,$2,$3,1,$4,$5,$6,$7,now()-$8::integer*interval '1 hour')",
+          [
+            uid(),
+            i === 3 ? "aluno2" : "aluno",
+            c,
+            i === 3 ? "pending" : "active",
+            JSON.stringify(progress),
+            count ? "aula-" + Math.min(4, count + 1) : "",
+            count === 4 ? new Date().toISOString() : null,
+            i,
+          ],
+        );
+      }
+    });
+  } catch (e) {
+    await db.close();
+    throw e;
+  }
   return db;
 }
 export function db() {
@@ -194,7 +203,7 @@ export async function current(token?: string): Promise<User | null> {
   if (!token) return null;
   const { q } = await db();
   const [user] = await q<User>(
-    "SELECT p.id,p.email,p.name,p.role,p.demo FROM sessions s JOIN people p ON p.id=s.uid WHERE s.token=$1 AND s.expires>now()",
+    "SELECT p.id,p.email,p.name,p.role,p.demo FROM sessions s JOIN people p ON p.id=s.uid WHERE s.token=$1 AND s.expires>now() and not p.blocked",
     [digest(token)],
   );
   return user && (demoMode || !user.demo) ? user : null;
@@ -262,6 +271,10 @@ export async function view(path: string[], user: User | null): Promise<View> {
           archived: false,
         }),
   );
+  const tags = await q("select id,name from tags order by name");
+  const allowed = new Set(tags.map((t) => t.id));
+  for (const c of courses)
+    c.tags = (c.tags || []).filter((t: string) => allowed.has(t));
   const isStudent = user?.role === "student";
   const mine = isStudent ? await enrolls(q, user.id) : [];
   for (const e of mine) {
@@ -316,7 +329,7 @@ export async function view(path: string[], user: User | null): Promise<View> {
   const tickets =
     user && (admin || (isStudent && path[0] === "portal"))
       ? await q(
-          "select *,created::text AS created from tickets " +
+          "select id,uid,name,email,kind,subject,message,answer,status,enrollment,certificate_box is not null as hasdata,created::text AS created from tickets " +
             (admin ? "" : "WHERE uid=$1") +
             " order by tickets.created desc",
           admin ? [] : [user.id],
@@ -324,7 +337,7 @@ export async function view(path: string[], user: User | null): Promise<View> {
       : [];
   const people = admin
     ? await q(
-        "select id,name,email,role,demo from people " +
+        "select id,name,email,role,demo,blocked from people " +
           (owner ? "" : "where role='student'") +
           " order by name",
       )
@@ -336,6 +349,20 @@ export async function view(path: string[], user: User | null): Promise<View> {
         )
       : [];
   return {
+    ...(await configView(
+      q,
+      owner && ["configuracoes", "emails"].includes(path[1]),
+    )),
+    identity:
+      user &&
+      (path[0] === "conta" ||
+        (isStudent &&
+          path[0] === "portal" &&
+          path[1] === "certificados" &&
+          path[2]))
+        ? await identity(q, user)
+        : undefined,
+    tags,
     path,
     user,
     courses,

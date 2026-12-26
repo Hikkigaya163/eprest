@@ -1,4 +1,7 @@
 "use client";
+import { AccountActions, PrivateData } from "./identity";
+import { OwnerSettings, Tags, TagSelect } from "./settings";
+import { certificateText } from "@/lib/shared";
 import { useState, useRef, type ChangeEvent } from "react";
 import {
   Plus,
@@ -44,7 +47,11 @@ const labels = [
   ["matriculas", "Matrículas"],
   ["solicitacoes", "Solicitações"],
   ["provas", "Provas"],
-  ["equipe", "Equipe"],
+  ["certificados", "Certificados"],
+  ["tags", "Tags"],
+  ["equipe", "Contas e cargos"],
+  ["configuracoes", "Configurações"],
+  ["emails", "E-mails"],
   ["auditoria", "Auditoria"],
 ];
 function exportData(list: Enroll[]) {
@@ -116,9 +123,16 @@ export function Admin({ v, args }: { v: View; args: Record<string, string> }) {
     (p) => p.role === "student" && hit(p.email + p.name),
   );
   const activeCourses = v.courses.filter((c) => hit(c.title));
-  const messages = v.tickets.filter((t) =>
-    hit(t.name + t.email + t.subject + t.kind),
+  const [ticketStatus, setTicketStatus] = useState("Todas");
+  const messages = v.tickets.filter(
+    (t) =>
+      (area === "certificados"
+        ? t.kind === "Certificado"
+        : t.kind !== "Certificado") &&
+      hit(t.name + t.email + t.subject + t.kind) &&
+      (ticketStatus === "Todas" || t.status === ticketStatus),
   );
+
   if (area === "cursos" && id) {
     const c = v.courses.find((c) => c.id === id);
     return id === "novo" || c ? (
@@ -139,7 +153,7 @@ export function Admin({ v, args }: { v: View; args: Record<string, string> }) {
         )}
       </div>
       <div className="subnav">
-        {labels.slice(0, owner ? 7 : 5).map(([id, t]) => (
+        {labels.slice(0, owner ? labels.length : 6).map(([id, t]) => (
           <a
             className={area === id ? "current" : ""}
             key={id}
@@ -169,8 +183,17 @@ export function Admin({ v, args }: { v: View; args: Record<string, string> }) {
             ],
             [
               "Solicitações abertas",
-              v.tickets.filter((t) => t.status === "Em aberto").length,
+              v.tickets.filter(
+                (t) => t.status === "Em aberto" && t.kind !== "Certificado",
+              ).length,
               "solicitacoes",
+            ],
+            [
+              "Certificados em aberto",
+              v.tickets.filter(
+                (t) => t.kind === "Certificado" && t.status === "Em aberto",
+              ).length,
+              "certificados",
             ],
           ].map(([l, n, s]) => (
             <a href={"/admin/" + s} className="surface" key={l}>
@@ -182,18 +205,24 @@ export function Admin({ v, args }: { v: View; args: Record<string, string> }) {
       )}
       <div className="spread heading">
         <h2>{labels.find((l) => l[0] === area)?.[1]}</h2>
-        <input
-          type="search"
-          className="find"
-          placeholder={
-            area === "cursos" ? "Buscar por título" : "Pesquisar nesta lista"
-          }
-          aria-label="Pesquisar nesta lista"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+        {!["configuracoes", "emails"].includes(area) && (
+          <input
+            type="search"
+            className="find"
+            placeholder={
+              area === "cursos" ? "Buscar por título" : "Pesquisar nesta lista"
+            }
+            aria-label="Pesquisar nesta lista"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        )}
       </div>
       {job.note}
+      {owner && ["configuracoes", "emails"].includes(area) && (
+        <OwnerSettings v={v} tab={args.aba} />
+      )}
+      {area === "tags" && owner && <Tags v={v} search={search} />}
       {area === "provas" && <ExamDesk v={v} search={search} />}
       {area === "cursos" && (
         <div className="spread adlinks">
@@ -271,7 +300,10 @@ export function Admin({ v, args }: { v: View; args: Record<string, string> }) {
           {studentList.map((p) => (
             <div key={p.id} className="item">
               <div className="grow">
-                <b>{p.name}</b>
+                <b>
+                  {p.name}
+                  {p.blocked ? " · Bloqueado" : ""}
+                </b>
                 <p>{p.email}</p>
               </div>
               <a
@@ -280,6 +312,7 @@ export function Admin({ v, args }: { v: View; args: Record<string, string> }) {
               >
                 Matrículas ({v.all.filter((e) => e.uid === p.id).length})
               </a>
+              <AccountActions p={p} me={v.user!} />
             </div>
           ))}
           {!studentList.length && <Empty>Nenhum aluno encontrado.</Empty>}
@@ -433,8 +466,35 @@ export function Admin({ v, args }: { v: View; args: Record<string, string> }) {
           )}
         </>
       )}
-      {area === "solicitacoes" && (
+      {["solicitacoes", "certificados"].includes(area) && (
         <div className="stack">
+          <div className="spread">
+            <p>
+              {area === "certificados"
+                ? "Confira os dados e responda ao aluno. O documento é emitido e entregue pela escola fora do portal."
+                : "Dúvidas dos alunos e pedidos de turma."}
+            </p>
+            <Select
+              label="Filtrar por situação"
+              value={ticketStatus}
+              onChange={setTicketStatus}
+              options={[
+                "Todas",
+                "Em aberto",
+                "Em análise",
+                "Respondido",
+                "Encerrado",
+                ...(area === "certificados"
+                  ? [
+                      "Aguardando correção",
+                      "Encaminhado para emissão",
+                      "Entregue externamente",
+                      "Indeferido",
+                    ]
+                  : []),
+              ]}
+            />
+          </div>
           {messages.map((t) => (
             <div className="surface panel" key={t.id}>
               <span className="category">
@@ -445,6 +505,7 @@ export function Admin({ v, args }: { v: View; args: Record<string, string> }) {
                 {t.name} · {t.email}
               </small>
               <p className="textbody">{t.message}</p>
+              {t.kind === "Certificado" && <PrivateData t={t} />}
               <form
                 className="stack"
                 onSubmit={(ev) => {
@@ -455,6 +516,12 @@ export function Admin({ v, args }: { v: View; args: Record<string, string> }) {
                   );
                 }}
               >
+                {t.kind === "Certificado" && (
+                  <small>
+                    O aluno recebe esta resposta por e-mail quando os envios
+                    estão ativos. Não escreva o CPF nem a data de nascimento.
+                  </small>
+                )}
                 <Field label="Resposta">
                   <textarea
                     name="answer"
@@ -468,11 +535,23 @@ export function Admin({ v, args }: { v: View; args: Record<string, string> }) {
                     name="status"
                     aria-label="Situação"
                     defaultValue={
-                      t.status === "Em aberto" ? "Respondido" : t.status
+                      t.status === "Em aberto"
+                        ? t.kind === "Certificado"
+                          ? "Em análise"
+                          : "Respondido"
+                        : t.status
                     }
                   >
                     <option>Respondido</option>
                     <option>Em análise</option>
+                    {t.kind === "Certificado" && (
+                      <>
+                        <option>Aguardando correção</option>
+                        <option>Encaminhado para emissão</option>
+                        <option>Entregue externamente</option>
+                        <option>Indeferido</option>
+                      </>
+                    )}
                     <option>Encerrado</option>
                   </select>
                   <button disabled={job.busy} className="btn">
@@ -488,9 +567,10 @@ export function Admin({ v, args }: { v: View; args: Record<string, string> }) {
       {area === "equipe" && owner && (
         <>
           <p>
-            Para adicionar um gestor, peça que ele crie uma conta e altere sua
-            função aqui. Contas de teste têm função fixa. A alteração encerra as
-            sessões da pessoa.
+            Escolha o cargo de cada pessoa. Uma alteração encerra suas sessões.
+            Gestores usam senha e segundo fator. Quem usava o Google deve
+            definir uma senha pelo link de recuperação. Os perfis de
+            demonstração são fixos.
           </p>
           <div className="surface rows">
             {v.people
@@ -498,10 +578,14 @@ export function Admin({ v, args }: { v: View; args: Record<string, string> }) {
               .map((p) => (
                 <div key={p.id} className="item">
                   <div className="grow">
-                    <b>{p.name}</b>
+                    <b>
+                      {p.name}
+                      {p.blocked ? " · Bloqueado" : ""}
+                    </b>
                     <p>{p.email}</p>
                   </div>
-                  {p.demo || p.id === v.user!.id ? (
+                  <AccountActions p={p} me={v.user!} />
+                  {p.demo || p.blocked || p.id === v.user!.id ? (
                     <strong>{roleLabels[p.role]}</strong>
                   ) : (
                     <select
@@ -509,7 +593,15 @@ export function Admin({ v, args }: { v: View; args: Record<string, string> }) {
                       value={p.role}
                       onChange={(ev) => {
                         const role = ev.target.value;
-                        if (confirm("Alterar a função de " + p.name + "?"))
+                        if (
+                          confirm(
+                            "Alterar a função de " +
+                              p.name +
+                              " para " +
+                              roleLabels[role as keyof typeof roleLabels] +
+                              "? A sessão atual dessa pessoa será encerrada.",
+                          )
+                        )
                           job.run(async () =>
                             show(await api("role", { id: p.id, role })),
                           );
@@ -618,7 +710,13 @@ function FileUpload({
       <div className="row">
         <label className="btn line">
           {value ? <CheckCircle /> : <Upload />}
-          {pct >= 0 ? pct + "%" : value ? "Trocar " + info[0] : info[0]}
+          {pct >= 0
+            ? pct + "%"
+            : kind === "cover"
+              ? "Enviar capa"
+              : value
+                ? "Trocar " + info[0]
+                : info[0]}
           <input
             type="file"
             className="sr-only"
@@ -715,8 +813,7 @@ function Editor({
       | "duration"
       | "audience"
       | "requirements"
-      | "language"
-      | "cert",
+      | "language",
     area = false,
   ) {
     return (
@@ -822,6 +919,14 @@ function Editor({
             </div>
             {field("Resumo", "summary", true)}
             {field("Público-alvo", "audience", true)}
+            <TagSelect v={v} c={c} change={(tags) => patch({ tags })} />
+            <div>
+              <h3>Capa do curso</h3>
+              <small>
+                Envie uma imagem JPG, PNG ou WebP de até 8 MB. Prefira a
+                proporção 16:9. A capa também aparece na página de anúncio.
+              </small>
+            </div>
             <div className="row">
               <img
                 width="150"
@@ -984,12 +1089,12 @@ function Editor({
               <p>Todos os cursos são gratuitos.</p>
             </div>
             {field("Requisitos, avaliação e prática", "requirements", true)}
-            {field("Política de certificado", "cert", true)}
+            <small>{certificateText}</small>
             {(
               [
                 ["review", "Exigir aprovação em avaliação externa"],
                 ["practical", "Exigir validação da prática presencial"],
-                ["allowCert", "Permitir pedido de certificado após conclusão"],
+
                 ["demo", "Identificar como demonstração"],
               ] as const
             ).map(([k, t]) => (
@@ -1028,7 +1133,7 @@ function Editor({
                 {x.questions.length} questões · mínimo {x.pass}/100
               </p>
             ))}
-            <p>{c.cert}</p>
+            <p>{certificateText}</p>
             <p className={"notice " + (issue ? "warn" : "")}>
               {issue ||
                 "Os campos obrigatórios estão completos. Confira os anexos e as regras antes de publicar."}

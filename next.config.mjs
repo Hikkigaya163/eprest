@@ -1,7 +1,13 @@
 export default {
   devIndicators: false,
   poweredByHeader: false,
-  serverExternalPackages: ["@electric-sql/pglite", "pg", "otpauth", "qrcode"],
+  serverExternalPackages: [
+    "@electric-sql/pglite",
+    "pg",
+    "otpauth",
+    "qrcode",
+    "google-auth-library",
+  ],
   experimental: { cpus: 2 },
   async headers() {
     return [

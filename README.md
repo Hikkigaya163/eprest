@@ -2,16 +2,24 @@
 
 Portal local em português com catálogo, sala de aula e gestão. A demonstração funciona sem Docker, sem conta de nuvem e sem chaves de API. A primeira instalação baixa as dependências do npm. As imagens, fontes, o vídeo curto, as legendas e o PDF de teste estão no projeto ou nas dependências.
 
-## Versão 2.0 • Se você já usou a primeira versão
+## Versão 3.0 • Portal local
+
+[Guia de gestão da escola](docs/GESTAO.md) · [Roteiro de testes](docs/ACEITE.md) · [Guia técnico](docs/TECNICO.md)
+
+**Para testar o certificado em uma base nova**, entre em **Área do aluno → Aluno → Certificados → Comunicação de riscos**. Confira os dados de exemplo e envie. Saia pelo nome do aluno, entre como **Admin** ou **Owner** e abra **Certificados**. O portal recebe e acompanha o pedido. A emissão e a entrega são externas.
+
+**Para configurar a escola**, entre como **Owner → Configurações**. Atualize o rodapé, os dados da escola e o número do WhatsApp. Em **E-mails**, faça um teste de envio e consulte a entrada simulada. Em **Tags**, crie uma opção e depois abra **Cursos → Novo curso** para selecionar a tag e enviar uma capa.
+
+## Atualização de uma instalação anterior
 
 Todos os cursos são gratuitos. A marca e o texto usam Montserrat, instalada com o projeto. O botão de lua ou sol muda a aparência do site inteiro e guarda a escolha neste navegador.
 
-**Para conhecer o novo exemplo de provas**, extraia o ZIP em outra pasta e inicie com a base nova. Sua instalação anterior pode ficar intacta. Para aproveitar os dados anteriores, siga o procedimento abaixo antes de abrir o novo site.
+**Para testar com dados novos**, extraia o ZIP em outra pasta e inicie com a base nova. Sua instalação anterior pode ficar intacta. Para aproveitar os dados anteriores, siga o procedimento abaixo antes de abrir o novo site.
 
 1. Encerre o servidor antigo com **Ctrl+C**. No terminal da pasta antiga, rode `npm.cmd run backup` no Windows ou `npm run backup` nos demais sistemas. Guarde a cópia e mantenha a pasta original.
 2. Extraia o ZIP em uma pasta nova. Copie a pasta antiga `dados` inteira para a nova pasta `eprest`, ao lado de `package.json`. A estrutura deve ficar `eprest/dados/pg` e `eprest/dados/files`. No modo privado, copie `dados-privados` e também o seu `.env.local`. Se usa `EPREST_DATA`, revise o caminho para que a nova instalação aponte para uma cópia separada. Não mescle duas bases já iniciadas.
-3. Inicie a nova cópia conforme o roteiro abaixo. O portal cria as tabelas de provas e converte os cursos antigos para acesso gratuito. Confira aulas, anexos, matrículas e conclusões. Se precisar voltar, pare o servidor novo e use a pasta original intacta.
-4. As provas de exemplo só entram em uma **base nova**. Um curso da versão anterior continua sem provas até a equipe criar e publicar as avaliações. As matrículas existentes continuam vinculadas à versão em que o aluno entrou. Para testar uma atualização, matricule um segundo aluno ou publique uma cópia do curso.
+3. Inicie a nova cópia conforme o roteiro abaixo. O portal atualiza as tabelas e cria a chave local. Confira aulas, anexos, matrículas, notas e conclusões. A partir da versão 3, preserve também o arquivo oculto `.eprest-key` da pasta de dados ou a chave externa que configurou. Não copie `node_modules` ou `.next` entre instalações. Se precisar voltar, pare o servidor novo e use a pasta original intacta.
+4. As provas de exemplo só entram em uma **base nova**. O sistema preserva as provas cadastradas. Não adiciona avaliações a cursos antigos. As matrículas existentes continuam vinculadas à versão em que o aluno entrou. Para testar uma atualização, matricule um segundo aluno ou publique uma cópia do curso.
 
 Esses passos se aplicam ao banco local padrão. Se você configurou um PostgreSQL externo, faça backup do banco e dos anexos separadamente e teste com uma cópia. Não use a conexão do banco antigo nas duas instalações.
 
@@ -42,10 +50,10 @@ No cabeçalho, selecione **Área do aluno**. Em **Testar a versão local**, cliq
 | --- | --- |
 | Aluno | Abra Meus cursos. Há um exemplo em 50%, um ainda não iniciado e um concluído. Comece NR-06, veja o vídeo, conclua a aula, abra o PDF e volte ao portal. Confira o percentual. |
 | Admin | Entre em Cursos, clique em Novo curso, adicione os dados e crie uma aula. Salve o rascunho, confira a prévia e publique na etapa Revisão. Acesse Matrículas e confira o pedido pendente. |
-| Owner | Além das funções administrativas, veja Equipe e Auditoria. Em Matrículas, filtre por aluno ou curso e exporte o CSV. |
+| Owner | Além das funções administrativas, veja Contas e cargos, Configurações, Tags, E-mails e Auditoria. Em Matrículas, filtre por aluno ou curso e exporte o CSV. |
 | Visitante | Busque por NR10, filtre as modalidades ou solicite uma turma gratuita de teste. O pedido aparece em Solicitações no painel local. |
 
-**Exemplo de fluxo completo** — Abra o curso Rotinas de inspeção como aluno e solicite acesso. Em outra janela, abra Admin, Matrículas e libere o pedido. Atualize a janela do aluno. O curso deve abrir. Para consultar uma solicitação de certificado, use Comunicação de riscos em Portal, Histórico.
+**Exemplo de fluxo completo** — Abra o curso Rotinas de inspeção como aluno e solicite acesso. Em outra janela, abra Admin, Matrículas e libere o pedido. Atualize a janela do aluno. O curso deve abrir. Para consultar uma solicitação de certificado, use Comunicação de riscos em Portal, Certificados.
 
 O catálogo vem com nove ofertas ilustrativas e exemplos de aulas. Os temas, cargas horárias e nomes das pessoas de teste são dados de demonstração. As imagens de capa são ilustrativas. A marca gráfica é uma proposta para a reformulação. Não há aulas reais importadas do Drive. O vídeo de 24 segundos é uma apresentação visual, sem narração.
 
@@ -77,8 +85,8 @@ O catálogo vem com nove ofertas ilustrativas e exemplos de aulas. Os temas, car
 
 ## Cadastro e gestão
 
-- O cadastro cria um aluno com perfil privado. Use um e-mail fictício no modo de demonstração. O código de confirmação ou recuperação aparece na tela e no terminal. Nesse modo não há envio externo. As contas de demonstração entram apenas pelos botões de teste.
-- Para criar outro gestor, cadastre um aluno e use a conta Owner em Equipe. Ao alterar a função, as sessões do usuário terminam. No próximo login, o gestor deve configurar um aplicativo autenticador TOTP. O owner nunca pode remover a própria função. Os perfis demonstrativos são fixos.
+- O cadastro cria um aluno com perfil privado. Use um e-mail fictício no modo de demonstração. O código de confirmação ou recuperação aparece na tela de teste. Nesse modo não há envio externo. As contas de demonstração entram apenas pelos botões de teste.
+- Para criar outro gestor, cadastre um aluno e use a conta Owner em Contas e cargos. Ao alterar a função, as sessões do usuário terminam. No próximo login, o gestor deve configurar um aplicativo autenticador TOTP. O owner nunca pode remover a própria função. Os perfis demonstrativos são fixos.
 - Não existe acesso de instrutor. A equipe administrativa pode registrar uma referência de evidência de aprovação fornecida fora do sistema.
 - As aulas podem incluir texto, MP4 ou WebM até 2 GB, PDF até 40 MB e legenda WebVTT de até 8 MB. Para maior compatibilidade, use vídeo MP4 H.264 com áudio AAC. A capa aceita JPEG, PNG ou WebP até 8 MB. Não há transcodificação local. Aguarde o indicador de envio e teste o arquivo antes de publicar. Em caso de cancelamento ou falha, selecione o arquivo de novo.
 - O rascunho é salvo pelo botão **Salvar rascunho**. Salve antes de sair. As alterações da grade entram em vigor ao publicar. Uma nova versão só muda as novas matrículas. As anteriores conservam sua versão. Arquivar retira a oferta do catálogo e mantém o histórico.
@@ -90,7 +98,7 @@ O catálogo vem com nove ofertas ilustrativas e exemplos de aulas. Os temas, car
 
 O modo padrão usa PostgreSQL embarcado via PGlite. O servidor guarda os dados em `dados/pg` e os uploads em `dados/files`. A pasta `exemplos` é necessária para os materiais de demonstração. Os envios interrompidos podem deixar arquivos parciais no disco. O projeto não remove anexos antigos automaticamente.
 
-Para criar uma cópia, pare o servidor com Ctrl+C e execute `npm run backup`. A cópia local é gravada em `backups`. Para restaurar, com o servidor parado, preserve a pasta atual com outro nome e copie o diretório do backup para o nome original. Confira se a pasta restaurada contém `pg` e `files` diretamente. Reinicie e confirme progresso e anexos. Guarde a cópia com proteção equivalente à da pasta original, pois contém o banco completo.
+Para criar uma cópia, pare o servidor com Ctrl+C e execute `npm run backup`. A cópia local é gravada em `backups`. Para restaurar, com o servidor parado, preserve a pasta atual com outro nome e copie o diretório do backup para o nome original. Confira se a pasta restaurada contém `pg`, `files` e a chave local `.eprest-key` da mesma instalação. Se usa uma chave de ambiente, preserve-a separadamente. Reinicie e confirme progresso e anexos. Guarde a cópia com proteção equivalente à da pasta original, pois contém o banco completo.
 
 Para reiniciar os exemplos, pare o servidor e renomeie `dados` para outro nome. A próxima abertura cria uma base nova. Nunca envie pastas de dados, backups ou arquivos de ambiente a terceiros.
 
@@ -100,7 +108,7 @@ O ambiente de demonstração dá acesso administrativo com um clique. **Não o e
 
 Para testar com uma base em branco, pare o servidor. Copie `.env.example` para `.env.local`, altere `EPREST_DEMO` para `0` e defina `OWNER_EMAIL` e `OWNER_PASSWORD` com uma senha exclusiva de no mínimo 12 caracteres. O primeiro acesso cria o proprietário no banco separado `dados-privados`. As variáveis de criação do proprietário são usadas apenas na primeira inicialização. Depois, guarde a senha e remova-a do arquivo. Use o login convencional, escaneie o QR com um autenticador e confirme o código atual.
 
-Sem Resend configurado, mensagens e códigos do modo privado saem no terminal local. Para testar o envio real, use somente destinatários autorizados e configure `RESEND_API_KEY` e `MAIL_FROM` de um domínio verificado. O modo de demonstração ignora a chave. Uma conexão PostgreSQL separada pode ser configurada com `DATABASE_URL`, conforme o guia técnico.
+Com o envio real desligado no modo privado, os códigos aparecem apenas no terminal e as outras mensagens são simuladas. Para testar Google e Resend, siga o [guia do Owner](docs/GESTAO.md). Use apenas destinatários autorizados. A demonstração desativa essas integrações. Uma conexão PostgreSQL separada pode ser configurada com `DATABASE_URL`, conforme o guia técnico.
 
 ## Verificação e desenvolvimento
 

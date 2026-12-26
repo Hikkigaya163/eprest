@@ -1,4 +1,5 @@
 "use client";
+import { Certificates, CertificateLink } from "./identity";
 import { useState, useEffect, useRef } from "react";
 import {
   Check,
@@ -64,6 +65,7 @@ export function Portal({ v }: { v: View }) {
           ["provas", "Provas"],
           ["salvos", "Salvos"],
           ["historico", "Histórico"],
+          ["certificados", "Certificados"],
           ["pedidos", "Solicitações"],
         ].map(([id, t]) => (
           <a
@@ -75,6 +77,7 @@ export function Portal({ v }: { v: View }) {
           </a>
         ))}
       </div>
+      {section === "certificados" && <Certificates v={v} />}
       {section === "provas" && <StudentExams v={v} />}
       {section === "meus" && (
         <>
@@ -117,6 +120,7 @@ export function Portal({ v }: { v: View }) {
                         {c.practical ? "prática" : ""}.
                       </small>
                     )}
+                    <CertificateLink e={e} v={v} />
                     {e.status === "active" ? (
                       <a className="btn wide" href={openLesson(e)}>
                         {e.completed
@@ -174,29 +178,7 @@ export function Portal({ v }: { v: View }) {
                 Versão {e.version} · Concluído em {when(e.completed!)} ·{" "}
                 {e.course.duration}
               </p>
-              <p>{e.course.cert}</p>
-              {e.course.allowCert &&
-                e.status === "active" &&
-                (v.tickets.some(
-                  (t) => t.enrollment === e.id && t.kind === "Certificado",
-                ) ? (
-                  <a href="/portal/pedidos" className="link">
-                    Ver solicitação de certificado
-                  </a>
-                ) : (
-                  <button
-                    className="btn"
-                    disabled={job.busy}
-                    onClick={() =>
-                      job.run(async () => {
-                        await api("ticket", { id: e.id, kind: "Certificado" });
-                        location.assign("/portal/pedidos");
-                      })
-                    }
-                  >
-                    Solicitar certificado
-                  </button>
-                ))}
+              <CertificateLink e={e} v={v} />
             </div>
           ))}
           {!done.length && (
@@ -214,6 +196,14 @@ export function Portal({ v }: { v: View }) {
               </span>
               <h3>{t.subject}</h3>
               <p>{t.message}</p>
+              {t.kind === "Certificado" && (
+                <a
+                  className="link"
+                  href={"/portal/certificados/" + t.enrollment}
+                >
+                  Acompanhar certificado
+                </a>
+              )}
               {t.answer && <p className="notice">{t.answer}</p>}
             </div>
           ))}
@@ -485,7 +475,10 @@ function LessonView({ e, l }: { e: Enroll; l: Lesson }) {
             Você concluiu as aulas obrigatórias de {e.course.title}. O registro
             foi salvo no seu histórico.
           </p>
-          <a className="btn" href="/portal/historico">
+          <a className="btn yellow wide" href={"/portal/certificados/" + e.id}>
+            Solicitar certificado
+          </a>{" "}
+          <a className="link" href="/portal/historico">
             Ver histórico
           </a>
         </Modal>

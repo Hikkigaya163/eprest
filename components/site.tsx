@@ -1,4 +1,8 @@
 "use client";
+import { Account, IdentityFields, Acceptance, GoogleEntry } from "./identity";
+import { Policies, WhatsApp, Contact } from "./legal";
+import { TagList } from "./settings";
+import { certificateText } from "@/lib/shared";
 import { useState, type FormEvent } from "react";
 import {
   Menu,
@@ -37,13 +41,7 @@ import {
   Mode,
   Empty,
 } from "./ui";
-import {
-  ThemeButton,
-  Campaign,
-  Business,
-  School,
-  Policies,
-} from "./institution";
+import { ThemeButton, Campaign, Business, School } from "./institution";
 import { Portal } from "./portal";
 import { Admin } from "./admin";
 type Args = Record<string, string>;
@@ -119,14 +117,14 @@ function Header({ v }: { v: View }) {
     </header>
   );
 }
-function Footer() {
+function Footer({ v }: { v: View }) {
   return (
     <footer>
       <div className="wrap">
         <div className="footcols">
           <div>
             <Brand />
-            <p>Segurança do trabalho, engenharia e formação profissional.</p>
+            <p>{v.school.footer}</p>
           </div>
           <div>
             <b>Escola</b>
@@ -136,22 +134,19 @@ function Footer() {
             <a href="/empresas">Para empresas</a>
           </div>
           <div>
-            <b>Contato</b>
-            <a href="mailto:eprest.prevencao@gmail.com">
-              <Mail size={16} />
-              eprest.prevencao@gmail.com
-            </a>
-            <a href="tel:+551144731319">
-              <Phone size={16} />
-              (11) 4473-1319
-            </a>
+            <b>{v.school.contactTitle}</b>
+            <Contact s={v.school} />
           </div>
         </div>
         <div className="spread footbase">
-          <span>EPREST · Escola da Prevenção</span>
+          <span>
+            {v.school.school}
+            {v.school.cnpj && " · CNPJ " + v.school.cnpj}
+          </span>
           <div className="row">
             <a href="/termos">Termos de uso</a>
             <a href="/privacidade">Privacidade</a>
+            <a href="/cookies">Cookies</a>
           </div>
         </div>
       </div>
@@ -160,7 +155,13 @@ function Footer() {
 }
 export function Site({ v, args }: { v: View; args: Args }) {
   const [a, b] = v.path;
-  if (a === "cursos-gratuitos") return <Campaign v={v} />;
+  if (a === "cursos-gratuitos")
+    return (
+      <>
+        <Campaign v={v} />
+        <WhatsApp s={v.school} />
+      </>
+    );
   let screen;
   if (!a || (a === "cursos" && !b)) screen = <Catalog v={v} args={args} />;
   else if (a === "cursos")
@@ -178,7 +179,8 @@ export function Site({ v, args }: { v: View; args: Args }) {
       </a>
       <Header v={v} />
       <main id="main">{screen}</main>
-      <Footer />
+      <Footer v={v} />
+      <WhatsApp s={v.school} />
     </>
   );
 }
@@ -210,6 +212,7 @@ export function CourseCard({ c, v }: { c: Course; v: View }) {
         <div className="cardcopy">
           <span className="category">{c.category}</span>
           <h3>{c.title}</h3>
+          <TagList v={v} c={c} />
           <Meta c={c} />
           <div className="spread bottom">
             <strong>Gratuito</strong>
@@ -235,6 +238,7 @@ export function CourseCard({ c, v }: { c: Course; v: View }) {
 }
 function Catalog({ v, args }: { v: View; args: Args }) {
   const home = !v.path.length,
+    [tag, setTag] = useState(""),
     [query, setQuery] = useState(args.q || ""),
     [cat, setCat] = useState("Todos"),
     [mode, setMode] = useState("Todas"),
@@ -244,21 +248,32 @@ function Catalog({ v, args }: { v: View; args: Args }) {
     (c) =>
       (cat === "Todos" || cat === c.category) &&
       (mode === "Todas" || c.mode === mode) &&
-      normalize(c.title + c.category + " " + c.summary).includes(
-        normalize(query),
-      ),
+      (!tag || c.tags.includes(tag)) &&
+      normalize(
+        c.title +
+          c.category +
+          " " +
+          c.summary +
+          " " +
+          v.tags
+            .filter((t) => c.tags.includes(t.id))
+            .map((t) => t.name)
+            .join(" "),
+      ).includes(normalize(query)),
   );
   if (order === "Nome de A a Z")
     filtered.sort((a, b) => a.title.localeCompare(b.title, "pt-BR"));
   if (order === "Menor duração")
     filtered.sort((a, b) => parseFloat(a.duration) - parseFloat(b.duration));
   function clear() {
+    setTag("");
     setMode("Todas");
     setCat("Todos");
     setQuery("");
     setOrder("Destaques");
   }
-  const count = Number(mode !== "Todas") + Number(order !== "Destaques");
+  const count =
+    Number(!!tag) + Number(mode !== "Todas") + Number(order !== "Destaques");
   const search = (
     <form
       className="searchbox"
@@ -342,6 +357,18 @@ function Catalog({ v, args }: { v: View; args: Args }) {
                 onChange={setMode}
               />
             </Field>
+            {v.tags.length > 0 && (
+              <Field label="Tag">
+                <select value={tag} onChange={(e) => setTag(e.target.value)}>
+                  <option value="">Todas as tags</option>
+                  {v.tags.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
             <Field label="Ordenar por">
               <Select
                 label="Ordenar por"
@@ -445,6 +472,7 @@ export function Detail({
         <div>
           <h1>{c.title || "Curso sem título"}</h1>
           <p className="lead">{c.summary}</p>
+          <TagList v={v} c={c} />
           <Meta c={c} />
           {!preview && (
             <a className="btn yellow wide mobile-offer" href="#matricula">
@@ -501,7 +529,7 @@ export function Detail({
                 (c.review ? " e obtenha aprovação na avaliação externa" : "") +
                 (c.practical ? " e cumpra a etapa prática" : "") +
                 "."}{" "}
-            {c.cert}
+            {certificateText}
           </p>
         </div>
         <aside className="surface offer" id="matricula">
@@ -635,15 +663,14 @@ function Auth({ v, args }: { v: View; args: Args }) {
             <form className="stack" onSubmit={submit}>
               <div className="stack" hidden={!!challenge}>
                 {register && (
-                  <Field label="Nome completo">
-                    <input
-                      name="name"
-                      minLength={2}
-                      maxLength={120}
-                      required
-                      autoComplete="name"
-                    />
-                  </Field>
+                  <>
+                    <IdentityFields />
+                    {v.demo && (
+                      <small>
+                        Ambiente de demonstração. Use apenas dados fictícios.
+                      </small>
+                    )}
+                  </>
                 )}
                 <Field label="E-mail">
                   <input
@@ -657,11 +684,11 @@ function Auth({ v, args }: { v: View; args: Args }) {
                   <input
                     name="password"
                     type="password"
-                    minLength={8}
+                    minLength={login ? undefined : 8}
                     maxLength={128}
                     required
                     autoComplete={login ? "current-password" : "new-password"}
-                    placeholder="Mínimo de 8 caracteres"
+                    placeholder={login ? undefined : "Mínimo de 8 caracteres"}
                   />
                 </Field>
                 {login && (
@@ -669,22 +696,7 @@ function Auth({ v, args }: { v: View; args: Args }) {
                     Esqueci minha senha
                   </a>
                 )}
-                {register && (
-                  <label className="check">
-                    <input type="checkbox" required />
-                    <span>
-                      Li os{" "}
-                      <a className="link" target="_blank" href="/termos">
-                        termos de uso
-                      </a>{" "}
-                      e a{" "}
-                      <a className="link" target="_blank" href="/privacidade">
-                        política de privacidade
-                      </a>
-                      .
-                    </span>
-                  </label>
-                )}
+                {register && <Acceptance />}
               </div>
               {challenge && (
                 <>
@@ -706,9 +718,9 @@ function Auth({ v, args }: { v: View; args: Args }) {
                     {challenge.mfa
                       ? "Use o código do aplicativo autenticador."
                       : challenge.local
-                        ? "Teste local • código simulado de e-mail: " +
+                        ? "Teste local • código simulado de e-mail • " +
                           challenge.local
-                        : "Se o endereço for elegível, consulte o código enviado por e-mail. No modo local sem envio, consulte o terminal."}
+                        : "Se o endereço for elegível, consulte o código enviado por e-mail. Em testes privados sem envio, consulte o terminal."}
                   </p>
                   <Field label="Código de 6 dígitos">
                     <input
@@ -750,6 +762,9 @@ function Auth({ v, args }: { v: View; args: Args }) {
                 {login ? "Criar uma conta" : "Voltar ao login"}
               </a>
             </p>
+            {!challenge && (login || register) && (
+              <GoogleEntry client={v.school.google} finish={handle} />
+            )}
             {v.demo && login && !challenge && (
               <div className="demo">
                 <b>Testar a versão local</b>
@@ -781,42 +796,6 @@ function Auth({ v, args }: { v: View; args: Args }) {
   );
 }
 function Institution({ v }: { v: View }) {
-  const a = v.path[0],
-    job = useJob();
-  if (a === "conta")
-    return (
-      <div className="wrap narrow page">
-        <form
-          className="surface formpanel stack"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const name = new FormData(e.currentTarget).get("name");
-            job.run(async () => show(await api("profile", { name })));
-          }}
-        >
-          <h1>Minha conta</h1>
-          <p>
-            {v.user?.email} · {roleLabels[v.user!.role]}
-          </p>
-          <Field label="Nome">
-            <input
-              required
-              name="name"
-              minLength={2}
-              defaultValue={v.user?.name}
-            />
-          </Field>
-          {job.note}
-          <button className="btn">Salvar alterações</button>
-          <button
-            type="button"
-            className="link"
-            onClick={() => job.run(async () => show(await api("logout")))}
-          >
-            Sair da conta
-          </button>
-        </form>
-      </div>
-    );
-  return a === "a-escola" ? <School /> : <Policies terms={a === "termos"} />;
+  if (v.path[0] === "conta") return <Account v={v} />;
+  return v.path[0] === "a-escola" ? <School v={v} /> : <Policies v={v} />;
 }

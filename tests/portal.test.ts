@@ -43,6 +43,7 @@ test("Ciclo de vida do portal com PostgreSQL local", async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "eprest-test-"));
   process.env.EPREST_DATA = dir;
   process.env.EPREST_DEMO = "1";
+  delete process.env.EPREST_DATA_KEY;
   delete process.env.DATABASE_URL;
   delete process.env.RESEND_API_KEY;
   delete process.env.MAIL_FROM;
@@ -216,6 +217,47 @@ test("Ciclo de vida do portal com PostgreSQL local", async (t) => {
     },
   );
   await t.test(
+    "Capa WebP enviada por gestor, gravada em curso e lida sem sessão",
+    async () => {
+      const buf = await fs.readFile("public/fotos/1.webp");
+      const out = await POST(
+        new NextRequest(
+          "http://localhost:3000/upload?type=image%2Fwebp&total=" +
+            buf.length +
+            "&offset=0",
+          {
+            method: "POST",
+            headers: {
+              host: "localhost:3000",
+              origin: "http://localhost:3000",
+              "x-eprest": "1",
+              cookie: "eprest=" + m.token,
+            },
+            body: new Uint8Array(buf),
+          },
+        ),
+      );
+      assert.equal(out.status, 200);
+      const { id, done } = await out.json();
+      assert.equal(done, true);
+      const cover = "/arquivo/" + id;
+      const draft = await m.call("save", {
+        content: { ...blank, title: "Rascunho com capa", cover },
+      });
+      const [course] = await q("select draft from courses where id=$1", [
+        draft.id,
+      ]);
+      assert.equal(course.draft.cover, cover);
+      const response = await GET(
+        new NextRequest("http://localhost:3000" + cover),
+        { params: Promise.resolve({ id }) },
+      );
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get("Content-Type"), "image/webp");
+      assert.deepEqual(Buffer.from(await response.arrayBuffer()), buf);
+    },
+  );
+  await t.test(
     "PDF privado em duas partes, leitura parcial e revogação",
     async () => {
       const upload = async (token: string, offset = 0, fid = "") =>
@@ -314,8 +356,22 @@ test("Ciclo de vida do portal com PostgreSQL local", async (t) => {
   );
   await t.test("Dúvidas, respostas e pedidos de certificado", async () => {
     const e = rows.find((e) => e.cid === "comunicacao")!;
-    await a.call("ticket", { id: e.id, kind: "Certificado" });
-    await a.call("ticket", { id: e.id, kind: "Certificado" });
+    await a.call("certificate", {
+      id: e.id,
+      name: "Marina Santos",
+      cpf: "52998224725",
+      birth: "1990-08-10",
+      phone: "11999990002",
+      confirm: "on",
+    });
+    await a.call("certificate", {
+      id: e.id,
+      name: "Marina Santos",
+      cpf: "52998224725",
+      birth: "1990-08-10",
+      phone: "11999990002",
+      confirm: "on",
+    });
     await a.call("ticket", {
       id: e.id,
       kind: "Dúvida",
@@ -338,7 +394,10 @@ test("Ciclo de vida do portal com PostgreSQL local", async (t) => {
     async () => {
       const data = {
         email: "local@teste.invalid",
-        name: "Exemplo",
+        name: "Exemplo Local",
+        cpf: "12345678909",
+        phone: "11999990001",
+        accept: "on",
         password: "Senha-de-Fixtura-321",
       };
       const request = (a: string, b: any) => perform(a, b, null, "");
@@ -368,6 +427,7 @@ test("Ciclo de vida do portal com PostgreSQL local", async (t) => {
     async () => {
       const record = {
         email: "empresa@exemplo.test",
+        phone: "11999990003",
         name: "Equipe local",
         subject: "Leitura de projetos",
         message: "São Paulo • 6 participantes",
@@ -375,7 +435,8 @@ test("Ciclo de vida do portal com PostgreSQL local", async (t) => {
       await perform("group", record, null, "");
       assert.ok(
         (await view(["admin", "solicitacoes"], m.u)).tickets.some(
-          (t) => t.kind === "Turma gratuita" && t.message === record.message,
+          (t) =>
+            t.kind === "Turma gratuita" && t.message.endsWith(record.message),
         ),
       );
       assert.equal((await view([], null)).tickets.length, 0);
@@ -525,6 +586,152 @@ test("Ciclo de vida do portal com PostgreSQL local", async (t) => {
       });
       await assert.rejects(submit(2));
       assert.equal((await enrolls(q, a.u.id, e.id))[0].completed, null);
+    },
+  );
+  await t.test(
+    "Certificado usa matrícula, rejeita adulteração e permite correção pelo próprio aluno",
+    async () => {
+      const v = await view(["admin", "certificados"], m.u);
+      const t = v.tickets.find((t) => t.kind === "Certificado")!;
+      assert.ok(t.hasdata);
+      assert.ok(!JSON.stringify(v).includes("52998224725"));
+      const { data } = await m.call("reveal", { id: t.id });
+      assert.equal(data.cpf, "52998224725");
+      assert.equal(data.course, "Comunicação de riscos");
+      assert.equal(
+        data.completed,
+        rows.find((r) => r.cid === "comunicacao")!.completed,
+      );
+      const otherUser = (
+        await q("select id,name,email,role from people where id='aluno2'")
+      )[0];
+      await assert.rejects(perform("reveal", { id: t.id }, otherUser, ""));
+      await assert.rejects(a.call("certificate", { id: other.id }));
+      await assert.rejects(
+        a.call("ticket", { id: t.enrollment, kind: "Certificado" }),
+      );
+      await o.call("answer", {
+        id: t.id,
+        status: "Aguardando correção",
+        answer: "Confira o nome.",
+      });
+      const b = {
+        ...data,
+        name: "Marina Santos Silva",
+        course: "Falso",
+        completed: "2001-01-01",
+        id: t.enrollment,
+        confirm: "on",
+      };
+      await assert.rejects(
+        a.call("certificate", { ...b, birth: "2024-02-31" }),
+      );
+      await a.call("certificate", b);
+      const updated = (await o.call("reveal", { id: t.id })).data;
+      assert.equal(updated.name, b.name);
+      assert.equal(updated.course, data.course);
+      assert.equal(updated.completed, data.completed);
+      assert.equal(
+        (await q("select * from tickets where kind='Certificado'")).length,
+        1,
+      );
+    },
+  );
+  await t.test(
+    "Tags globais editáveis pelo Owner, seleção e remoção sem alterar matrículas",
+    async () => {
+      await assert.rejects(m.call("tag", { name: "Altura" }));
+      await o.call("tag", { name: "Altura" });
+      await assert.rejects(o.call("tag", { name: "ALTURA" }));
+      const tag = (await view([], null)).tags[0];
+      const c = (await view(["admin"], m.u)).courses.find(
+        (c) => c.id === "nr-35",
+      )!;
+      await m.call("save", {
+        id: c.id,
+        revision: c.revision,
+        content: { ...c, tags: [tag.id] },
+        publish: true,
+      });
+      await o.call("tag", { id: tag.id, name: "Trabalho em altura" });
+      const v = await view([], null);
+      assert.equal(v.tags[0].name, "Trabalho em altura");
+      assert.deepEqual(v.courses.find((c) => c.slug === "nr-35")?.tags, [
+        tag.id,
+      ]);
+      await o.call("tag", { id: tag.id, remove: true });
+      assert.deepEqual(
+        (await view([], null)).courses.find((c) => c.slug === "nr-35")?.tags,
+        [],
+      );
+    },
+  );
+  await t.test(
+    "Painel do Owner, contatos públicos, WhatsApp e envio simulado",
+    async () => {
+      for (const action of [
+        "mailTest",
+        "config",
+        "mailInbox",
+        "mailState",
+        "mailReply",
+      ])
+        await assert.rejects(m.call(action, {}));
+      const settings = (await view(["admin", "configuracoes"], o.u)).settings!;
+      assert.equal((await view(["admin", "emails"], m.u)).settings, undefined);
+      assert.equal((await view([], null)).school.whatsapp, "");
+      await o.call("config", {
+        revision: 0,
+        settings: {
+          ...settings.settings,
+          whatsapp: "+55 11 91234-5678",
+          footer: "Rodapé alterado.",
+        },
+      });
+      const v = await view([], null);
+      assert.equal(v.school.whatsapp, "11912345678");
+      assert.equal(v.school.footer, "Rodapé alterado.");
+      assert.equal((await o.call("mailTest", { to: o.u.email })).live, false);
+      assert.equal((await o.call("mailInbox", {})).list[0].id, "simulacao");
+    },
+  );
+  await t.test(
+    "Bloqueio, troca de função, expiração da sessão e exclusão com proteção de gestores",
+    async () => {
+      const [p] = await q(
+        "select * from people where email='local@teste.invalid'",
+      );
+      await assert.rejects(
+        m.call("deleteAccount", { id: p.id, confirm: p.email }),
+      );
+      await assert.rejects(
+        o.call("deleteAccount", { id: o.u.id, confirm: o.u.email }),
+      );
+      await o.call("role", { id: p.id, role: "owner" });
+      assert.equal(
+        (await q("select role from people where id=$1", [p.id]))[0].role,
+        "owner",
+      );
+      await o.call("role", { id: p.id, role: "student" });
+      const { token } = await perform(
+        "login",
+        { email: p.email, password: "Senha-de-Fixtura-123" },
+        null,
+        "",
+      );
+      await perform("enroll", { id: "nr-35" }, await current(token), token);
+      await m.call("block", { id: p.id });
+      assert.equal(await current(token), null);
+      await m.call("block", { id: p.id });
+      await assert.rejects(
+        m.call("deleteAccount", { id: p.id, confirm: "errado" }),
+      );
+      await m.call("deleteAccount", { id: p.id, confirm: p.email });
+      assert.equal(
+        (await q("select id from people where id=$1", [p.id])).length,
+        0,
+      );
+      assert.equal((await enrolls(q, p.id)).length, 0);
     },
   );
 });

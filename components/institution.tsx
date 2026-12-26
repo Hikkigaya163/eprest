@@ -1,4 +1,7 @@
 "use client";
+import { Contact } from "./legal";
+import { Telephone } from "./identity";
+import { certificateText } from "@/lib/shared";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -40,20 +43,6 @@ export function ThemeButton() {
   );
 }
 
-function Contact() {
-  return (
-    <div className="row contact">
-      <a className="link row" href="mailto:eprest.prevencao@gmail.com">
-        <Mail size={17} />
-        eprest.prevencao@gmail.com
-      </a>
-      <a className="link row" href="tel:+551144731319">
-        <Phone size={17} />
-        (11) 4473-1319
-      </a>
-    </div>
-  );
-}
 function Faq({ items }: { items: string[][] }) {
   return (
     <section className="wrap story faq">
@@ -241,7 +230,7 @@ export function Campaign({ v }: { v: View }) {
                 </>
               )}
               <h3>Certificado</h3>
-              <p>{c.cert}</p>
+              <p>{certificateText}</p>
             </div>
           </section>
         ) : (
@@ -356,10 +345,7 @@ export function Campaign({ v }: { v: View }) {
               "Preciso participar de um encontro presencial?",
               "Confira a modalidade e os requisitos na página do curso. Na formação semipresencial, você estuda a teoria online e combina a etapa prática com a equipe.",
             ],
-            [
-              "Como funciona o certificado?",
-              "Cada curso descreve sua política de certificado. Quando a solicitação estiver disponível, faça o pedido no Histórico após a conclusão. Os cursos de demonstração não emitem certificados oficiais.",
-            ],
+            ["Como funciona o certificado?", certificateText],
           ]}
         />
         <section className="wrap closing spread">
@@ -380,6 +366,7 @@ export function Campaign({ v }: { v: View }) {
             <a href="/a-escola">A escola</a>
             <a href="/termos">Termos</a>
             <a href="/privacidade">Privacidade</a>
+            <a href="/cookies">Cookies</a>
           </div>
         </div>
       </footer>
@@ -387,7 +374,7 @@ export function Campaign({ v }: { v: View }) {
   );
 }
 
-export function School() {
+export function School({ v }: { v: View }) {
   return (
     <>
       <section className="wrap story introStory">
@@ -501,7 +488,7 @@ export function School() {
       </section>
       <section className="wrap story">
         <h2>Fale com a escola</h2>
-        <Contact />
+        <Contact s={v.school} />
       </section>
     </>
   );
@@ -582,7 +569,7 @@ export function Business({
             escola antes de reservar horários. Não é preciso enviar documentos
             ou listas de funcionários.
           </p>
-          <Contact />
+          <Contact s={v.school} />
         </div>
         <div className="surface formpanel">
           {sent ? (
@@ -606,6 +593,7 @@ export function Business({
                 job.run(async () => {
                   await api("group", {
                     name: d.name,
+                    phone: d.phone,
                     email: d.email,
                     subject: d.subject,
                     message:
@@ -628,6 +616,7 @@ export function Business({
                   defaultValue={v.user?.email}
                 />
               </Field>
+              <Telephone />{" "}
               <Field label="Curso ou assunto">
                 <input
                   name="subject"
@@ -672,6 +661,12 @@ export function Business({
                 />
               </Field>
               {job.note}
+              <small>
+                Usamos os dados para responder à sua solicitação de turma.{" "}
+                <a className="link" href="/privacidade">
+                  Privacidade
+                </a>
+              </small>
               <button disabled={job.busy} className="btn">
                 Enviar solicitação
               </button>
@@ -696,58 +691,5 @@ export function Business({
         ]}
       />
     </>
-  );
-}
-export function Policies({ terms }: { terms: boolean }) {
-  const sections = terms
-    ? [
-        [
-          "Seu acesso",
-          "Os cursos são gratuitos. Use sua própria conta para que o progresso e as provas fiquem vinculados à sua matrícula. Mantenha a senha e os códigos de verificação em sigilo.",
-        ],
-        [
-          "Aulas e avaliações",
-          "A barra de progresso acompanha as aulas obrigatórias que você marcou como concluídas. Consulte a nota mínima e o limite de tentativas em cada prova. A equipe corrige as respostas escritas. Alguns cursos incluem validação de prática ou de atividade externa.",
-        ],
-        [
-          "Histórico e certificados",
-          "O registro de conclusão e a emissão de certificado são etapas distintas. Verifique as condições na página do curso. As atividades desta demonstração não geram certificado oficial nem habilitam para o trabalho.",
-        ],
-        [
-          "Materiais e mensagens",
-          "Use apenas materiais que você tenha autorização para publicar. Evite incluir dados de colegas ou documentos internos da empresa em perguntas e respostas.",
-        ],
-      ]
-    : [
-        [
-          "O que fica registrado",
-          "O portal registra nome, e-mail, senha protegida, matrículas, progresso, respostas, notas, comentários, solicitações e eventos de acesso. Os pedidos de turma incluem os dados de contato e as informações enviadas no formulário.",
-        ],
-        [
-          "Quem consulta",
-          "A equipe administrativa acompanha as matrículas, corrige provas e atende solicitações. O responsável pela instalação pode consultar registros de auditoria. Quando o envio de e-mails está configurado, o serviço de envio recebe o endereço e a mensagem.",
-        ],
-        [
-          "Neste navegador",
-          "Um cookie mantém a sessão por até 12 horas. O navegador guarda o tema escolhido e pode guardar o progresso à espera de sincronização. Saia da conta ao terminar em um dispositivo compartilhado.",
-        ],
-        [
-          "Nesta versão local",
-          "Os dados permanecem na instalação e em eventuais backups até a remoção pelo responsável. Use informações fictícias para testar. Para corrigir o nome, acesse Minha conta. Para outros pedidos procure quem administra esta instalação.",
-        ],
-      ];
-  return (
-    <section className="wrap page prose stack">
-      <GraduationCap />
-      <h1>{terms ? "Termos de uso" : "Privacidade"}</h1>
-      <small>EPREST · Versão local para testes</small>
-      {sections.map(([a, b]) => (
-        <div key={a}>
-          <h2>{a}</h2>
-          <p>{b}</p>
-        </div>
-      ))}
-      <Contact />
-    </section>
   );
 }

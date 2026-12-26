@@ -53,7 +53,9 @@ export default async function Page({
     if (path[0] === "portal" && u.role !== "student") redirect("/admin");
     if (
       path[0] === "admin" &&
-      ["equipe", "auditoria"].includes(path[1]) &&
+      ["equipe", "auditoria", "emails", "configuracoes", "tags"].includes(
+        path[1],
+      ) &&
       u.role !== "owner"
     )
       redirect("/admin");
@@ -73,6 +75,7 @@ export default async function Page({
       "a-escola",
       "empresas",
       "privacidade",
+      "cookies",
       "termos",
       "conta",
     ].includes(path[0])

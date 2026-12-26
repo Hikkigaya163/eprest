@@ -1,3 +1,4 @@
+import type { PublicSettings, OwnerConfig, Tag, Identity } from "./shared";
 import { z } from "zod";
 export const categories = [
   "Normas regulamentadoras",
@@ -13,6 +14,7 @@ export type User = {
   name: string;
   email: string;
   role: Role;
+  blocked?: boolean;
   demo: boolean;
 };
 const asset = z.string().regex(/^(?:[a-zA-Z0-9_-]{1,80})?$/);
@@ -69,8 +71,7 @@ export const courseSchema = z.object({
   mode: z.enum(modes as [string, ...string[]]),
   access: z.enum(["open", "request", "group"]),
   exams: z.array(examSchema).max(60).default([]),
-  cert: z.string().max(350),
-  allowCert: z.boolean(),
+  tags: z.array(asset.min(1)).max(25).default([]),
   review: z.boolean(),
   practical: z.boolean(),
   lessons: z.array(lesson).max(240),
@@ -115,6 +116,7 @@ export type Ticket = {
   created: string;
   status: string;
   enrollment?: string;
+  hasdata?: boolean;
 };
 export function historyFor(e: Enroll, x: Exam) {
   return (e.attempts ?? []).filter((a) => a.exam === x.id);
@@ -256,7 +258,7 @@ export function checkCourse(c: Content) {
         return ref + "Inclua alternativas diferentes e indique a correta.";
     }
   }
-  if (!c.cert.trim()) return "Informe a política de certificado em Regras.";
+
   return "";
 }
 export const blank: Content = {
@@ -271,8 +273,7 @@ export const blank: Content = {
   language: "Português",
   access: "open",
   exams: [],
-  cert: "Sem emissão de certificado.",
-  allowCert: false,
+  tags: [],
   review: false,
   practical: false,
   lessons: [],
@@ -289,6 +290,10 @@ export const emptyLesson = (id: string, module = "Módulo 1"): Lesson => ({
   required: true,
 });
 export type View = {
+  tags: Tag[];
+  school: PublicSettings;
+  settings?: OwnerConfig;
+  identity?: Identity;
   path: string[];
   user: User | null;
   courses: Course[];

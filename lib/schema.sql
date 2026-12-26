@@ -41,11 +41,23 @@ CREATE TABLE IF NOT EXISTS events (id bigserial PRIMARY KEY, uid text REFERENCES
 CREATE TABLE IF NOT EXISTS setup (key text PRIMARY KEY);
 CREATE INDEX IF NOT EXISTS enrolled_people ON enrollments(uid,updated);
 CREATE INDEX IF NOT EXISTS messages_person ON tickets(uid,created);
+ALTER TABLE people ADD COLUMN IF NOT EXISTS identity_box text;
+ALTER TABLE people ADD COLUMN IF NOT EXISTS cpf_key text UNIQUE;
+ALTER TABLE people ADD COLUMN IF NOT EXISTS google_id text UNIQUE;
+ALTER TABLE people ADD COLUMN IF NOT EXISTS blocked boolean NOT NULL DEFAULT false;
+ALTER TABLE people ADD COLUMN IF NOT EXISTS accepted_at timestamptz;
+ALTER TABLE people ADD COLUMN IF NOT EXISTS accepted_version text;
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS certificate_box text;
+CREATE TABLE IF NOT EXISTS tags(id text PRIMARY KEY,name text NOT NULL,label text NOT NULL UNIQUE);
+CREATE TABLE IF NOT EXISTS config(id integer PRIMARY KEY CHECK(id=1), revision integer DEFAULT 0, data jsonb, api_box text);
+INSERT INTO config(id) VALUES(1) ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS mail_log(id text PRIMARY KEY,kind text NOT NULL,recipient text NOT NULL,status text NOT NULL,external text,created timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS google_steps(token text PRIMARY KEY,phase text NOT NULL,subject text,email text,expires timestamptz NOT NULL);
 -- Esta aplicação usa apenas a conexão do servidor, proprietário do esquema privado.
 -- Os papéis sem privilégio de proprietário não recebem acesso direto.
 DO $$ DECLARE tbl text;
 BEGIN
- FOREACH tbl IN ARRAY ARRAY['people','sessions','codes','courses','versions','enrollments','favorites','assets','exam_attempts','tickets','events','setup']
+ FOREACH tbl IN ARRAY ARRAY['people','sessions','codes','courses','versions','enrollments','favorites','assets','exam_attempts','tickets','tags','config','mail_log','google_steps','events','setup']
  LOOP
  EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY',tbl);
  EXECUTE format('REVOKE ALL ON %I FROM PUBLIC',tbl);

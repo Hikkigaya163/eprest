@@ -173,11 +173,6 @@ export const seed = list.map(
           ? "Sem pré-requisitos para a demonstração."
           : "Local e datas da prática a combinar com a escola.",
       practical: mode !== "Online",
-      cert:
-        i === 6
-          ? "Permite testar a solicitação de certificado, sem valor oficial."
-          : "Este exemplo não emite certificado.",
-      allowCert: i === 6,
       lessons: ["Boas-vindas ao curso", a, b, "Revisão e próximos passos"].map(
         (s, j) => ({
           ...emptyLesson(
