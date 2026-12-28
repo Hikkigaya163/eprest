@@ -1,4 +1,5 @@
 "use client";
+import { notifyLogout } from "@/lib/books/client";
 import { useState, type ReactNode } from "react";
 import {
   CheckCircle2,
@@ -20,6 +21,8 @@ export async function api(action: string, body: Record<string, unknown> = {}) {
   });
   const result = await r.json();
   if (!r.ok) throw Error(result.error || "Falha ao salvar.");
+  if (action === "logout" || r.headers.has("x-eprest-new-session"))
+    notifyLogout();
   return result;
 }
 export function useJob() {
@@ -164,7 +167,10 @@ export function Modal({
       ref={(el) => {
         if (el && !el.open) el.showModal();
       }}
-      onCancel={close}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
       aria-label={title}
     >
       <div className="spread">

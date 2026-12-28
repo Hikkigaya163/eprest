@@ -94,7 +94,7 @@ const privacy = [
   ],
   [
     "Estudo e acompanhamento",
-    "Registramos cursos salvos, versão da matrícula, posição do vídeo, aulas concluídas, datas, tentativas, respostas de prova, notas, comentários da equipe e eventuais referências de prática. Usamos essas informações para retomar atividades e verificar a conclusão. Você pode pedir explicações e revisão humana da correção automática.",
+    "Registramos cursos salvos, versão da matrícula, posição do vídeo, última página da apostila, aulas concluídas, datas, tentativas, respostas de prova, notas, comentários da equipe e eventuais referências de prática. As páginas das apostilas exibem um código da matrícula para identificar cópias. Usamos essas informações para retomar atividades e verificar a conclusão. Você pode pedir explicações e revisão humana da correção automática.",
   ],
   [
     "Certificados e atendimento",

@@ -1,3 +1,5 @@
+import { syncDrive } from "./books/sync";
+import { driveAction } from "./books/manage";
 import { deliver, notify, alertTeam, mailAction } from "./mail";
 import {
   googleAction,
@@ -176,6 +178,20 @@ export async function updateProgress(q: Q, user: User, b: any) {
   return { saved: true, complete, go: x ? examLink(e, x) : undefined };
 }
 async function filesOk(q: Q, c: Content) {
+  const books = [
+    ...new Set(c.lessons.flatMap((l) => (l.book ? [l.book] : []))),
+  ];
+  if (books.length) {
+    const list = await q(
+      "select id from booklets where id=any($1::text[]) for share",
+      [books],
+    );
+    ensure(
+      list.length === books.length,
+      "Apostila indisponível. Revise o conteúdo das aulas.",
+      400,
+    );
+  }
   for (const [id, mime] of c.lessons
     .flatMap((l) => [
       [l.video, "video/"],
@@ -357,6 +373,14 @@ export async function perform(
     throw new Issue("Sem permissão.", 403);
   }
   ensure(user.role === "owner" || user.role === "admin");
+  if (a === "syncDrive") {
+    await throttle("sync:" + user.id, 60);
+    return tx((q) => syncDrive(q, user, b));
+  }
+  if (a === "drive") {
+    await throttle("drive:" + user.id, 120);
+    return tx((q) => driveAction(q, user, b));
+  }
   if (a === "gradeExam") {
     const r = await tx((q) => examAction(q, user, b, true));
     const [p] = await q(
@@ -379,6 +403,8 @@ export async function perform(
           "update enrollments set status=$1,reason=$2,updated=now() where id=$3",
           [status, reason, e.id],
         );
+        if (status !== "active")
+          await q("delete from reading_access where enrollment=$1", [e.id]);
         await events(
           q,
           user,
@@ -576,15 +602,21 @@ export async function perform(
         "O curso mudou em outra janela. Reabra antes de editar.",
         409,
       );
+      let published = 0;
       if (publish) {
+        const [{ next }] = await q(
+          "select coalesce(max(version),0)+1 as next from versions where cid=$1",
+          [id],
+        );
+        published = next;
         await q("insert into versions values($1,$2,$3)", [
           id,
-          old.version + 1,
+          next,
           JSON.stringify(c),
         ]);
         await q(
-          "update courses set version=version+1,draft=null,archived=false,revision=revision+1 where id=$1",
-          [id],
+          "update courses set version=$2,draft=null,archived=false,revision=revision+1 where id=$1",
+          [id, next],
         );
       } else
         await q("update courses set draft=$1,revision=revision+1 where id=$2", [
@@ -594,7 +626,7 @@ export async function perform(
       await events(
         q,
         user,
-        (publish ? "Publicou versão " + (old.version + 1) : "Salvou rascunho") +
+        (publish ? "Publicou versão " + published : "Salvou rascunho") +
           " • " +
           c.title,
       );

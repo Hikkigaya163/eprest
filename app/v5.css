@@ -1,0 +1,179 @@
+/* Leitura de apostilas */
+.with-book,
+.classroom .chapters,
+.editor fieldset,
+.editlesson,
+.bk-admin {
+  min-width: 0;
+}
+.bk-admin {
+  border-radius: 12px;
+  background: var(--soft);
+  border: 1px solid var(--rule);
+  padding: 19px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.bk-admin > strong {
+  gap: 8px;
+  font-size: 1rem;
+}
+.bk-admin p {
+  margin: 0;
+}
+.bk-admin small {
+  line-height: 1.6;
+}
+.bk-admin select {
+  width: 100%;
+  height: 46px;
+  text-overflow: ellipsis;
+}
+.bk-admin .link {
+  font-size: 0.9rem;
+}
+
+.bk-tag {
+  margin-left: 9px;
+  font-size: 0.74rem;
+  border-radius: 6px;
+  background: var(--soft);
+  color: var(--blue);
+  padding: 4px 7px;
+}
+.bk-admin > strong {
+  display: flex;
+  align-items: center;
+}
+.bk-admin select {
+  background: var(--base);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  min-width: 0;
+}
+.open-book {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-block: 24px;
+  padding: 24px;
+  border-radius: 14px;
+  border: 1px solid var(--rule);
+  background: var(--soft);
+}
+.open-book > div:nth-child(2) {
+  flex: 1 1 200px;
+}
+.open-book strong {
+  font-size: 1.05rem;
+}
+.open-book small {
+  display: block;
+  margin-top: 4px;
+}
+.open-book .btn {
+  background: #ffc129;
+  color: #092746;
+}
+.open-book .btn:hover {
+  background: #ffd164;
+  color: #092746;
+}
+.book-emblem {
+  border-radius: 13px;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  color: #ffc129;
+  background: #092746;
+}
+.reading-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: auto;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 25px;
+  background: var(--soft);
+}
+.reading-gate section {
+  max-width: 450px;
+  text-align: center;
+  background: var(--card);
+  border-radius: 18px;
+  border: 1px solid var(--rule);
+  padding: 36px 26px;
+}
+.reading-gate .book-emblem {
+  margin: 0 auto 20px;
+}
+.reading-gate h1 {
+  font-size: 1.5rem;
+}
+.reading-gate .btn {
+  margin-top: 12px;
+}
+.reading-window:has(eprest-leitura:not(:defined))::after {
+  content: "Para ler esta apostila, entre no portal EPREST e abra o material pela aula.";
+  display: block;
+  padding: 3rem;
+  background: var(--card);
+}
+.reading-print {
+  display: none;
+}
+html:has(.reading-window) {
+  scroll-behavior: auto;
+  scroll-padding-top: 0;
+  overflow-x: clip;
+}
+body:has(.reading-window) {
+  background: white;
+}
+@keyframes gate-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.gate-spin {
+  animation: gate-rotate 1s linear infinite;
+}
+@media (max-width: 640px) {
+  .reading.with-book {
+    padding: 16px;
+  }
+  .with-book .actions .btn,
+  .open-book .btn,
+  .bk-admin .btn {
+    width: 100%;
+  }
+  .open-book {
+    padding: 18px;
+    gap: 15px;
+  }
+  .bk-admin {
+    padding: 13px;
+  }
+  .bk-admin .btn {
+    padding-inline: 8px;
+  }
+}
+@media print {
+  .reading-window,
+  .reading-gate {
+    display: none !important;
+  }
+  .reading-print {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 36px;
+  }
+}

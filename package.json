@@ -1,6 +1,6 @@
 {
   "name": "eprest-local",
-  "version": "4.0.0",
+  "version": "5.3.0",
   "private": true,
   "engines": {
     "node": ">=22.14.0"
@@ -9,7 +9,7 @@
     "dev": "node scripts/dev.mjs",
     "build": "next build --webpack",
     "start": "node scripts/start.mjs --local",
-    "test": "node --import tsx --test tests/portal.test.ts tests/services.test.ts tests/release.test.ts",
+    "test": "node --import tsx --test tests/portal.test.ts tests/services.test.ts tests/release.test.ts tests/books.test.ts tests/drive.test.ts tests/studio.test.ts",
     "typecheck": "tsc --noEmit",
     "backup": "node scripts/backup.mjs",
     "serve": "node scripts/start.mjs",
@@ -24,6 +24,7 @@
     "lucide-react": "^0.577.0",
     "next": "16.5.3",
     "otpauth": "^9.4.1",
+    "parse5": "8.1.1",
     "pdf-lib": "1.17.1",
     "pg": "^8.16.3",
     "qrcode": "^1.5.4",

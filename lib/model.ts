@@ -25,6 +25,19 @@ const lesson = z.object({
   body: z.string().max(50000),
   video: asset,
   pdf: asset,
+  book: z.string().uuid().optional(),
+  origin: z
+    .object({
+      retired: z.boolean().optional(),
+      local: z.boolean().optional(),
+      collection: z.string().uuid(),
+      slot: z.string().uuid(),
+      moduleId: z.string().uuid(),
+      revision: z.number().int().positive(),
+      title: z.string().max(150),
+      module: z.string().max(120),
+    })
+    .optional(),
   vtt: asset,
   required: z.boolean(),
 });
@@ -226,7 +239,7 @@ export function checkCourse(c: Content) {
     (l) =>
       !l.title.trim() ||
       !l.module.trim() ||
-      (!l.body.trim() && !l.pdf && !l.video && c.access !== "group"),
+      (!l.body.trim() && !l.pdf && !l.video && !l.book && c.access !== "group"),
   );
   if (ix >= 0)
     return "Confira módulo, título e conteúdo da aula " + (ix + 1) + ".";
@@ -290,6 +303,8 @@ export const emptyLesson = (id: string, module = "Módulo 1"): Lesson => ({
   required: true,
 });
 export type View = {
+  collections?: import("./books/drive").Collection[];
+  books?: import("./books/format").BookOption[];
   launch?: {
     count: number;
     email: boolean;

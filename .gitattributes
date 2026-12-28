@@ -7,3 +7,5 @@ deploy/Caddyfile text eol=lf
 *.webp binary
 *.mp4 binary
 *.pdf binary
+
+*.ttf binary

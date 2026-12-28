@@ -50,13 +50,13 @@ export async function readLimited(r: Request, limit: number) {
   }
   return Buffer.concat(buffers, total);
 }
-export async function input(r: Request) {
+export async function input(r: Request, limit = 4_000_000) {
   ensure(
     r.headers.get("content-type")?.split(";")[0].trim() === "application/json",
     "Formato de envio inválido.",
     415,
   );
-  const bytes = await readLimited(r, 4_000_000);
+  const bytes = await readLimited(r, limit);
   let object: any;
   try {
     object = JSON.parse(bytes.toString("utf8"));

@@ -1,4 +1,5 @@
 "use client";
+import { OpenBook } from "./open-book";
 import { Certificates, CertificateLink } from "./identity";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -319,7 +320,7 @@ function LessonView({ e, l }: { e: Enroll; l: Lesson }) {
       </a>
       <h1>{e.course.title}</h1>
       <div className="split">
-        <div className="surface panel reading">
+        <div className={"surface panel reading" + (l.book ? " with-book" : "")}>
           <span className="category">
             {l.module} · Aula {index + 1} de {ls.length}
           </span>
@@ -345,7 +346,10 @@ function LessonView({ e, l }: { e: Enroll; l: Lesson }) {
               )}
             </video>
           )}
-          <p className="textbody">{l.body}</p>
+          {l.body && <p className="textbody">{l.body}</p>}
+          {l.book && (
+            <OpenBook key={l.id} target={{ enrollment: e.id, lesson: l.id }} />
+          )}
           {l.pdf && (
             <a
               className="btn line"

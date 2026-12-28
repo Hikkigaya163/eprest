@@ -1,11 +1,49 @@
-EPREST 4.0  |  Portal de cursos gratuitos
+EPREST 5.3  |  Portal de cursos gratuitos
+
+O pacote vem sem apostilas. Mantenha os materiais da escola fora do Git.
 
 TESTE NO WINDOWS
 1. Extraia o ZIP por completo em uma pasta nova. Instale o Node.js 24 com npm.
-2. Abra INICIAR-WINDOWS.cmd. A primeira abertura precisa de internet.
+2. Abra INICIAR-WINDOWS.cmd. Aguarde a instalação e a compilação.
+   A primeira abertura precisa de internet e pode levar alguns minutos.
 3. Acesse http://127.0.0.1:3000 e deixe a janela do terminal aberta.
 4. Em Área do aluno, use os botões de demonstração. Use só dados fictícios.
 5. Para encerrar o servidor, pressione Ctrl+C no terminal.
+
+DRIVE DE APOSTILAS
+1. Entre como Admin ou Owner e abra Administração > Drive.
+2. Use Nova coleção. Em uma instalação nova o Drive começa vazio.
+3. Crie os módulos. Use + Apostilas para escolher vários itens por módulo.
+   Você também pode enviar HTMLs no modelo da escola. Use as setas para
+   ordenar e o lápis para editar o nome da aula ou mudar de módulo.
+4. Abra Criar curso na coleção ou entre em Cursos > Novo curso >
+   2. Conteúdo > Selecionar coleção. Confira os módulos e clique em
+   Adicionar coleção. Salve o rascunho e revise antes de publicar.
+5. Abra Atualizar cursos, confira as mudanças e marque os cursos desejados.
+   Escolha se deseja incluir as matrículas ainda não concluídas.
+   Nessas turmas, aulas novas são opcionais e as removidas continuam
+   disponíveis. O progresso é mantido. Concluintes ficam na versão original.
+
+CRIADOR DE APOSTILAS
+1. Clique em Criar apostila no Drive ou em Cursos > 2. Conteúdo.
+2. Comece do zero ou use uma apostila como modelo. Edite capa e capítulos.
+3. Confira a Prévia. Use Salvar rascunho para continuar em outra ocasião.
+4. Clique em Finalizar e confira o destino antes de salvar a edição.
+   No editor do curso, salve também o curso. Veja docs/APOSTILAS.md.
+
+LEITURA DO ALUNO
+Publique um curso de teste com uma apostila e matricule um aluno.
+Entre com essa conta e abra a aula em Meus cursos.
+Clique em Abrir apostila. A leitura em HTML abre em outra aba.
+Teste o sumário, a lupa e o tamanho do texto. Feche e abra pela aula
+para retomar a leitura. Favoritos e recargas não reabrem a apostila.
+Ao sair da conta, confira se a leitura foi encerrada na outra aba.
+
+Alunos devem acessar o portal privado. A demonstração tem logins livres.
+A escola mantém o HTML original. O aluno recebe o conteúdo por capítulo.
+O texto visível pode ser copiado e a tela pode ser capturada.
+Anexos PDF continuam com download permitido.
+Veja docs/APOSTILAS.md antes de cadastrar o material.
 
 CONTAS E CARGOS
 Entre como Owner Carlos e abra Contas e cargos. Escolha o cargo de João,
@@ -13,8 +51,8 @@ confira as permissões e confirme. Saia e entre como João para testar.
 Use Restaurar cargos de teste na conta de Carlos para voltar ao padrão.
 Seu próprio cargo fica protegido. O Admin não pode alterar cargos.
 
-ATUALIZAÇÃO DA V3
-Para preservar dados locais, pare a v3 e siga README.md antes de iniciar a v4.
+ATUALIZAÇÃO DA V5.2, V5.1, V5 OU V4
+Pare o portal anterior e siga o README.md antes de iniciar a v5.3.
 Trabalhe numa cópia completa, incluindo a chave oculta. Nunca misture bases.
 
 VPS COM DOCKER

@@ -24,3 +24,10 @@
 **/.eprest-key
 **/*.pem
 **/*.key
+**/acervo
+**/*.epb
+**/*.htm
+**/*.html
+**/*.zip
+**/*.pdf
+!exemplos/guia.pdf

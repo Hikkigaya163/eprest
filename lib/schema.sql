@@ -71,3 +71,84 @@ ALTER TABLE request_limits ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON request_limits FROM PUBLIC;
 CREATE INDEX IF NOT EXISTS session_person ON sessions(uid);
 CREATE INDEX IF NOT EXISTS mail_history ON mail_log(created);
+
+-- V5. Edições imutáveis de apostilas. Não existe ativo HTML em assets.
+CREATE TABLE IF NOT EXISTS booklets (
+ id text PRIMARY KEY, fingerprint text NOT NULL UNIQUE, title text NOT NULL,
+ group_name text NOT NULL, seq integer NOT NULL, chapters jsonb NOT NULL,
+ page_count integer NOT NULL CHECK(page_count BETWEEN 1 AND 600),
+ created timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS book_pages (
+ book text REFERENCES booklets(id) ON DELETE CASCADE, num integer NOT NULL,
+ data jsonb NOT NULL, terms text NOT NULL, PRIMARY KEY (book,num)
+);
+CREATE TABLE IF NOT EXISTS reading_places (
+ enrollment text REFERENCES enrollments(id) ON DELETE CASCADE,
+ lesson text NOT NULL, book text NOT NULL, num integer NOT NULL,
+ PRIMARY KEY (enrollment,lesson,book),
+ FOREIGN KEY (book,num) REFERENCES book_pages(book,num)
+);
+ALTER TABLE booklets ENABLE ROW LEVEL SECURITY;
+ALTER TABLE book_pages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE reading_places ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON booklets,book_pages,reading_places FROM PUBLIC;
+
+-- v5.1 • O código inicial e a chave da aba são distintos e guardados só como resumos.
+ALTER TABLE booklets ADD COLUMN IF NOT EXISTS presentation jsonb;
+CREATE TABLE IF NOT EXISTS reading_access (
+ code_hash text PRIMARY KEY,
+ session_hash text NOT NULL REFERENCES sessions(token) ON DELETE CASCADE,
+ book text NOT NULL REFERENCES booklets(id) ON DELETE CASCADE,
+ enrollment text REFERENCES enrollments(id) ON DELETE CASCADE,
+ lesson text, active boolean NOT NULL DEFAULT false,
+ expires timestamptz NOT NULL,
+ CHECK ((enrollment IS NULL) = (lesson IS NULL))
+);
+CREATE INDEX IF NOT EXISTS reading_access_sessions ON reading_access(session_hash);
+CREATE INDEX IF NOT EXISTS reading_access_expires ON reading_access(expires);
+ALTER TABLE reading_access ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON reading_access FROM PUBLIC;
+
+-- Drive 5.2. Os vínculos do acervo não alteram as versões dos cursos.
+CREATE TABLE IF NOT EXISTS drive_collections (
+ id text PRIMARY KEY, name text NOT NULL, name_key text NOT NULL UNIQUE,
+ color text NOT NULL, revision integer NOT NULL DEFAULT 1,
+ archived boolean NOT NULL DEFAULT false, updated timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS drive_modules (
+ collection text NOT NULL REFERENCES drive_collections(id) ON DELETE CASCADE,
+ id text NOT NULL, name text NOT NULL, position integer NOT NULL,
+ PRIMARY KEY (collection,id), UNIQUE (collection,position)
+);
+CREATE TABLE IF NOT EXISTS drive_items (
+ collection text NOT NULL, module text NOT NULL, book text NOT NULL REFERENCES booklets(id),
+ title text NOT NULL, position integer NOT NULL,
+ PRIMARY KEY (collection,book), UNIQUE(collection,module,position),
+ FOREIGN KEY(collection,module) REFERENCES drive_modules(collection,id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS drive_by_book ON drive_items(book);
+ALTER TABLE drive_collections ENABLE ROW LEVEL SECURITY;
+ALTER TABLE drive_modules ENABLE ROW LEVEL SECURITY;
+ALTER TABLE drive_items ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON drive_collections, drive_modules, drive_items FROM PUBLIC;
+
+-- 5.3. O item continua o mesmo quando o gestor troca a edição no Drive.
+ALTER TABLE drive_items ADD COLUMN IF NOT EXISTS slot text;
+UPDATE drive_items SET slot=book WHERE slot IS NULL;
+ALTER TABLE drive_items ALTER COLUMN slot SET NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS drive_slot ON drive_items(collection,slot);
+CREATE TABLE IF NOT EXISTS drive_baseline(
+ collection text PRIMARY KEY REFERENCES drive_collections(id), modules jsonb NOT NULL
+);
+CREATE TABLE IF NOT EXISTS legacy_courses(
+ cid text PRIMARY KEY REFERENCES courses(id), version integer NOT NULL, revision integer NOT NULL
+);
+CREATE TABLE IF NOT EXISTS book_drafts(
+ id text PRIMARY KEY, revision integer NOT NULL DEFAULT 1, data jsonb NOT NULL,
+ editor text REFERENCES people(id) ON DELETE SET NULL, updated timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE drive_baseline ENABLE ROW LEVEL SECURITY;
+ALTER TABLE legacy_courses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE book_drafts ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON drive_baseline,legacy_courses,book_drafts FROM PUBLIC;

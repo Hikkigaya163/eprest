@@ -1,3 +1,4 @@
+import { collections } from "./books/manage";
 import { checkDataKey } from "./vault";
 import { config, configView } from "./mail";
 import { identity } from "./people";
@@ -12,6 +13,7 @@ import {
   timingSafeEqual,
   randomUUID,
 } from "node:crypto";
+import { options as bookOptions } from "./books/store";
 import { seed } from "./seed";
 import {
   ready,
@@ -215,6 +217,24 @@ async function init(): Promise<Store> {
         );
       }
     });
+    await db.tx(async (q) => {
+      if (
+        !(
+          await q(
+            "insert into setup values('link-5.3') on conflict do nothing returning key",
+          )
+        ).length
+      )
+        return;
+      await q(
+        "insert into legacy_courses select id,version,revision from courses",
+      );
+      for (const c of await collections(q, true))
+        await q("insert into drive_baseline values($1,$2)", [
+          c.id,
+          JSON.stringify(c.modules),
+        ]);
+    });
   } catch (e) {
     await db.close();
     throw e;
@@ -272,7 +292,7 @@ export function publicInfo(c: Course): Course {
   return {
     ...c,
     exams: c.exams.map((x) => ({ ...x, questions: [] })),
-    lessons: c.lessons.map((l) => ({
+    lessons: c.lessons.map(({ book, origin, ...l }) => ({
       ...l,
       body: "",
       pdf: "",
@@ -283,7 +303,8 @@ export function publicInfo(c: Course): Course {
 }
 export async function view(path: string[], user: User | null): Promise<View> {
   const { q } = await db();
-  const admin = path[0] === "admin" && !!user && user.role !== "student";
+  const admin =
+    path[0] === "admin" && (user?.role === "owner" || user?.role === "admin");
   const owner = admin && user!.role === "owner";
   const area = path[1] || "cursos";
   let launch: View["launch"];
@@ -354,6 +375,10 @@ export async function view(path: string[], user: User | null): Promise<View> {
       path[2] !== e.id
     )
       e.course = publicInfo(e.course);
+    else
+      e.course.lessons = e.course.lessons.map(({ book, origin, ...l }) =>
+        book ? { ...l, book: "available" } : l,
+      );
     e.course.exams = exams;
   }
   const fav = isStudent
@@ -428,6 +453,14 @@ export async function view(path: string[], user: User | null): Promise<View> {
           path[1] === "certificados" &&
           path[2]))
         ? await identity(q, user)
+        : undefined,
+    books:
+      admin && ((area === "cursos" && path[2]) || area === "drive")
+        ? await bookOptions(q)
+        : undefined,
+    collections:
+      admin && (area === "drive" || (area === "cursos" && path[2] === "novo"))
+        ? await collections(q, area === "drive")
         : undefined,
     tags,
     path,

@@ -41,6 +41,7 @@ export async function POST(r: NextRequest) {
     const res = NextResponse.json(result, {
       headers: { "Cache-Control": "private, no-store" },
     });
+    if (fresh) res.headers.set("x-eprest-new-session", "1");
     if (fresh || logout)
       res.cookies.set("eprest", fresh || "", {
         httpOnly: true,

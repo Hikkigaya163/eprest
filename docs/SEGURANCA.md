@@ -1,10 +1,10 @@
-# EPREST v4 · Revisão dos 33 itens
+# EPREST v5.3 · Revisão dos 33 itens
 
 **Decisão para a abertura** — A versão pode ser testada localmente com dados fictícios. Para abrir inscrições, valide primeiro o ambiente da VPS, os conteúdos e as obrigações da escola. Este roteiro registra o que o software faz e o que exige uma decisão humana. Ele não atesta conformidade jurídica, segurança absoluta ou acessibilidade integral.
 
 ## 1. Privacidade, direitos e experiência de uso
 
-| Nº | Item da imagem | Como a v4 trata o assunto | Ação da escola |
+| Nº | Item da imagem | Como a v5.3 trata o assunto | Ação da escola |
 | --- | --- | --- | --- |
 | 1 | Política de privacidade | Em /privacidade, descreve identificação, finalidade, acesso, fornecedores, retenção e direitos. | Conferir as bases legais e os dados efetivamente tratados por cada provedor. |
 | 2 | Termos de uso | /termos cobre acesso, avaliações, revisão, materiais, suspensão e solicitação de certificado. | Confirmar as regras de cada curso. Arquivar as versões publicadas. |
@@ -54,7 +54,11 @@
 
 ## 4. Evidência de validação
 
-A entrega foi verificada com TypeScript, compilação otimizada, 40 testes do Node em bases descartáveis, uma atualização local de v3 para v4 e uma execução separada com PostgreSQL 17. A verificação visual da troca de cargos incluiu tema escuro, recarregamento e larguras de celular. As integrações de Google e Resend usaram simulação. A execução do Docker, emissão do TLS e testes reais de domínio, provedores e backups na VPS ainda devem ser realizados. Este roteiro não inclui pentest externo nem auditoria formal WCAG.
+O roteiro inclui testes automatizados do portal e do leitor em bases descartáveis. Use `npm run typecheck`, `npm test` e `npm run build` ao atualizar. As integrações de Google e Resend nos testes usam simulação. Verifique a execução de Docker, a emissão de TLS, os provedores reais e a restauração de backups no ambiente de destino. Este roteiro não inclui pentest externo nem auditoria formal de acessibilidade.
+
+## Proteção adicional das apostilas
+
+Somente Owner e Admin podem consultar o Drive, enviar arquivos e alterar coleções. O servidor verifica os perfis, e o aluno recebe apenas a leitura permitida pela matrícula. Mantenha privados o código de instalação, as coleções processadas, o banco e seus backups. Não hospede a pasta do projeto em uma raiz estática nem forneça a demonstração aos alunos. O navegador monta o texto em HTML por capítulo. Cada abertura exige um código de uso único ligado à sessão, entregue pela aula ou pela prévia administrativa. O endereço sozinho não dá acesso. O servidor valida a sessão e a autorização em cada pedido de conteúdo. A saída revoga as autorizações daquela sessão. Capturas e cópias das páginas visíveis são possíveis. O HTML editorial fica fora das rotas de arquivos. Veja [Apostilas no portal](APOSTILAS.md).
 
 ## Referências para revisão
 

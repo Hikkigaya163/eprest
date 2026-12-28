@@ -1,9 +1,14 @@
 "use client";
+import { Drive } from "./drive";
+import { appendLessons, countBooks, type Collection } from "@/lib/books/drive";
+import { BookBatch, BookField } from "./books";
+import type { BookOption } from "@/lib/books/format";
 import { Launch } from "./launch";
 import { AccountActions, PrivateData } from "./identity";
 import { OwnerSettings, Tags, TagSelect } from "./settings";
 import { certificateText } from "@/lib/shared";
-import { useState, useRef, type ChangeEvent } from "react";
+import { readerChannel } from "@/lib/books/client";
+import { useEffect, useState, useRef, type ChangeEvent } from "react";
 import {
   Plus,
   ChevronUp,
@@ -44,6 +49,7 @@ import { Detail } from "./site";
 import { ExamEditor, ExamDesk } from "./exams";
 const labels = [
   ["cursos", "Cursos"],
+  ["drive", "Drive"],
   ["alunos", "Alunos"],
   ["matriculas", "Matrículas"],
   ["solicitacoes", "Solicitações"],
@@ -106,6 +112,32 @@ function exportData(list: Enroll[]) {
 export function Admin({ v, args }: { v: View; args: Record<string, string> }) {
   const area = v.path[1] || "cursos",
     id = v.path[2];
+  // Remove o acervo da tela também quando o usuário sai em outra aba.
+  useEffect(() => {
+    if (area !== "drive" && area !== "cursos") return;
+    const reset = () => {
+      document.body.hidden = true;
+      location.replace("/entrar");
+    };
+    const storage = (e: StorageEvent) => {
+      if (e.key === readerChannel && e.newValue) reset();
+    };
+    const resume = (e: PageTransitionEvent) => {
+      if (e.persisted) location.reload();
+    };
+    let channel: BroadcastChannel | undefined;
+    try {
+      channel = new BroadcastChannel(readerChannel);
+      channel.onmessage = reset;
+    } catch {}
+    window.addEventListener("storage", storage);
+    window.addEventListener("pageshow", resume);
+    return () => {
+      channel?.close();
+      window.removeEventListener("storage", storage);
+      window.removeEventListener("pageshow", resume);
+    };
+  }, [area]);
   const owner = v.user?.role === "owner",
     job = useJob();
   const [search, setSearch] = useState(args.busca || ""),
@@ -116,7 +148,9 @@ export function Admin({ v, args }: { v: View; args: Record<string, string> }) {
   const hit = (s: string) => normalize(s).includes(normalize(search));
   const records = v.all.filter(
     (e) =>
-      hit(e.person!.email + e.person!.name + e.course.title) &&
+      hit(
+        e.person!.email + e.person!.name + e.course.title + e.id.slice(0, 8),
+      ) &&
       (status === "Todas" || tally(e).state === status) &&
       (cid === "Todos os cursos" || cid === e.course.title),
   );
@@ -136,9 +170,32 @@ export function Admin({ v, args }: { v: View; args: Record<string, string> }) {
   );
 
   if (area === "cursos" && id) {
+    const folder =
+      id === "novo" && args.colecao
+        ? v.collections?.find(
+            (c) => c.id === args.colecao && !c.archived && countBooks(c) > 0,
+          )
+        : undefined;
+    if (id === "novo" && args.colecao && !folder)
+      return (
+        <div className="wrap page">
+          <Empty>
+            Coleção indisponível.{" "}
+            <a className="link" href="/admin/drive">
+              Voltar ao Drive
+            </a>
+          </Empty>
+        </div>
+      );
     const c = v.courses.find((c) => c.id === id);
     return id === "novo" || c ? (
-      <Editor v={v} course={c} exams={!!args.provas} copy={!!args.copiar} />
+      <Editor
+        v={v}
+        folder={folder}
+        course={c}
+        exams={!!args.provas}
+        copy={!!args.copiar}
+      />
     ) : (
       <Empty>Curso não encontrado.</Empty>
     );
@@ -155,16 +212,30 @@ export function Admin({ v, args }: { v: View; args: Record<string, string> }) {
         )}
       </div>
       <div className="subnav">
-        {labels.slice(0, owner ? labels.length : 6).map(([id, t]) => (
-          <a
-            aria-current={area === id ? "page" : undefined}
-            className={area === id ? "current" : ""}
-            key={id}
-            href={"/admin/" + id}
-          >
-            {t}
-          </a>
-        ))}
+        {labels
+          .filter(
+            ([key]) =>
+              owner ||
+              [
+                "cursos",
+                "drive",
+                "alunos",
+                "matriculas",
+                "solicitacoes",
+                "provas",
+                "certificados",
+              ].includes(key),
+          )
+          .map(([id, t]) => (
+            <a
+              aria-current={area === id ? "page" : undefined}
+              className={area === id ? "current" : ""}
+              key={id}
+              href={"/admin/" + id}
+            >
+              {t}
+            </a>
+          ))}
       </div>
       {area === "cursos" && (
         <div className="stats">
@@ -206,21 +277,29 @@ export function Admin({ v, args }: { v: View; args: Record<string, string> }) {
           ))}
         </div>
       )}
-      <div className="spread heading">
-        <h2>{labels.find((l) => l[0] === area)?.[1]}</h2>
-        {!["configuracoes", "emails", "publicacao"].includes(area) && (
-          <input
-            type="search"
-            className="find"
-            placeholder={
-              area === "cursos" ? "Buscar por título" : "Pesquisar nesta lista"
-            }
-            aria-label="Pesquisar nesta lista"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        )}
-      </div>
+      {area === "drive" ? (
+        <Drive v={v} tab={args.aba} />
+      ) : (
+        <div className="spread heading">
+          <h2>{labels.find((l) => l[0] === area)?.[1]}</h2>
+          {!["configuracoes", "emails", "publicacao"].includes(area) && (
+            <input
+              type="search"
+              className="find"
+              placeholder={
+                area === "cursos"
+                  ? "Buscar por título"
+                  : area === "matriculas"
+                    ? "Aluno, curso ou matrícula"
+                    : "Pesquisar nesta lista"
+              }
+              aria-label="Pesquisar nesta lista"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          )}
+        </div>
+      )}
       {job.note}
       {owner && ["configuracoes", "emails"].includes(area) && (
         <OwnerSettings v={v} tab={args.aba} />
@@ -380,7 +459,8 @@ export function Admin({ v, args }: { v: View; args: Record<string, string> }) {
                   {e.person!.name} · {e.course.title}
                 </h3>
                 <small>
-                  {e.person!.email} · v{e.version} · Atualização em{" "}
+                  {e.person!.email} · v{e.version} · Matrícula{" "}
+                  {e.id.slice(0, 8).toUpperCase()} · Atualização em{" "}
                   {when(e.updated)}
                 </small>
                 <Meter e={e} />
@@ -706,20 +786,34 @@ function FileUpload({
 }
 function Editor({
   v,
+  folder,
   course,
   exams,
   copy,
 }: {
   v: View;
+  folder?: Collection;
   course?: Course;
   exams: boolean;
   copy: boolean;
 }) {
-  const [content, setContent] = useState<Content>(
+  const [content, setContent] = useState<Content>(() =>
     course
       ? { ...course, title: course.title + (copy ? " (cópia)" : "") }
-      : blank,
+      : folder
+        ? {
+            ...blank,
+            title: folder.name,
+            lessons: appendLessons([], folder.modules, undefined, folder),
+          }
+        : blank,
   );
+  const [books, setBooks] = useState<BookOption[]>(v.books || []);
+  function addBooks(items: BookOption[]) {
+    setBooks((old) => [
+      ...new Map([...items, ...old].map((b) => [b.id, b])).values(),
+    ]);
+  }
   const [step, setStep] = useState(exams ? 2 : 0),
     [preview, setPreview] = useState(false),
     [uploading, setUploading] = useState(0);
@@ -791,7 +885,8 @@ function Editor({
     );
   }
   const steps = ["Dados", "Conteúdo", "Provas", "Regras", "Revisão"];
-  const lock = job.busy || uploading > 0;
+  const [importing, setImporting] = useState(false);
+  const lock = job.busy || uploading > 0 || importing;
   const issue = checkCourse(c);
   if (preview)
     return (
@@ -828,6 +923,13 @@ function Editor({
           Ver como aluno
         </button>
       </div>
+      {folder && !id && (
+        <p className="notice" role="status">
+          Coleção do Drive adicionada com {countBooks(folder)}{" "}
+          {countBooks(folder) === 1 ? "aula" : "aulas"}. Confira os módulos em
+          Conteúdo e salve o rascunho.
+        </p>
+      )}
       <div className="tabs">
         {steps.map((s, i) => (
           <button
@@ -843,7 +945,10 @@ function Editor({
           </button>
         ))}
       </div>
-      <fieldset disabled={job.busy} className="surface panel stack">
+      <fieldset
+        disabled={job.busy || importing}
+        className="surface panel stack"
+      >
         {step === 0 && (
           <>
             {field("Título do curso", "title")}
@@ -919,9 +1024,17 @@ function Editor({
           <>
             <h2>Organize as aulas</h2>
             <p>
-              Use o mesmo nome de módulo para agrupar aulas consecutivas. Vídeos
-              MP4 ou WebM até 2 GB, PDF até 40 MB e legendas VTT.
+              Selecione uma coleção do Drive ou cadastre as aulas
+              individualmente. Aulas com o mesmo nome de módulo ficam agrupadas.
             </p>
+            <BookBatch
+              course={c.title}
+              locked={lock}
+              busy={setImporting}
+              add={addBooks}
+              lessons={c.lessons}
+              change={(lessons) => patch({ lessons })}
+            />
             {c.lessons.map((l, i) => (
               <details
                 key={l.id}
@@ -930,6 +1043,7 @@ function Editor({
               >
                 <summary>
                   {i + 1}. {l.title || "Nova aula"}
+                  {l.book && <span className="bk-tag">Apostila</span>}
                 </summary>
                 <div className="stack">
                   <div className="pair">
@@ -953,6 +1067,14 @@ function Editor({
                       onChange={(e) => adjust(l, { body: e.target.value })}
                     />
                   </Field>
+                  <BookField
+                    lesson={l}
+                    options={books}
+                    change={(p) => adjust(l, p)}
+                    locked={lock}
+                    busy={setImporting}
+                    add={addBooks}
+                  />
                   <div className="stack">
                     {(["video", "pdf", "vtt"] as const).map((k) => (
                       <FileUpload
@@ -1082,6 +1204,8 @@ function Editor({
               <p key={l.id}>
                 {i + 1}. {l.module} · {l.title}
                 {l.required ? " (obrigatória)" : ""}
+                {l.book && " · Apostila protegida"}
+                {l.pdf && " · PDF para download"}
               </p>
             ))}
             {c.exams.map((x) => (

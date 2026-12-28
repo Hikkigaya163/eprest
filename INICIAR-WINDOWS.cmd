@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title EPREST - Portal local
+title EPREST 5.3 - Portal local
 echo.
 echo   EPREST - Escola da Prevencao
 echo   Portal local para testes
@@ -12,16 +12,24 @@ node -e "const [a,b]=process.versions.node.split('.').map(Number); process.exit(
 if errorlevel 1 goto precisa_node
 where npm.cmd >nul 2>&1
 if errorlevel 1 goto precisa_node
-if exist "node_modules\next\dist\bin\next" if exist "node_modules\@fontsource-variable\montserrat\index.css" if exist "node_modules\google-auth-library\package.json" if exist "node_modules\pdf-lib\package.json" if exist "node_modules\sharp\package.json" goto iniciar
+if exist "node_modules\next\dist\bin\next" if exist "node_modules\@fontsource-variable\montserrat\index.css" if exist "node_modules\google-auth-library\package.json" if exist "node_modules\pdf-lib\package.json" if exist "node_modules\sharp\package.json" if exist "node_modules\parse5\package.json" goto preparar
 echo Instalando dependencias. Aguarde a primeira instalacao.
 call npm.cmd ci
 if errorlevel 1 goto falha
+:preparar
+set "NEXT_TELEMETRY_DISABLED=1"
+set "PORT=3000"
+if exist ".next\BUILD_ID" if exist ".next\eprest-local-5.3" goto iniciar
+echo Preparando o portal 5.3 para a primeira abertura. Aguarde.
+call npm.cmd run build
+if errorlevel 1 goto falha
+> ".next\eprest-local-5.3" echo 5.3
 :iniciar
 echo.
 echo Abra http://127.0.0.1:3000 quando o servidor indicar Ready.
 echo Para encerrar, pressione Ctrl+C nesta janela.
 echo.
-call npm.cmd run dev -- --port 3000
+call npm.cmd start
 if errorlevel 1 goto falha
 exit /b 0
 :precisa_node

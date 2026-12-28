@@ -4,7 +4,7 @@ export function proxy(req: NextRequest) {
   const dev = process.env.NODE_ENV === "development";
   const deployed = process.env.EPREST_ENV === "production";
   const restricted =
-    /^\/(?:portal|conta|admin|cadastro|entrar|recuperar-senha)(?:\/|$)/.test(
+    /^\/(?:apostila|portal|conta|admin|cadastro|entrar|recuperar-senha)(?:\/|$)/.test(
       req.nextUrl.pathname,
     );
   const google = "https://accounts.google.com";
@@ -28,6 +28,14 @@ export function proxy(req: NextRequest) {
   headers.set("Content-Security-Policy", policy);
   const res = NextResponse.next({ request: { headers } });
   res.headers.set("Content-Security-Policy", policy);
+  if (req.nextUrl.pathname === "/apostila") {
+    res.headers.set("Referrer-Policy", "no-referrer");
+    res.headers.set("X-Frame-Options", "DENY");
+    res.headers.set(
+      "Content-Security-Policy",
+      policy.replace(/frame-ancestors '[^']*'/, "frame-ancestors 'none'"),
+    );
+  }
   res.headers.set("Cache-Control", "private, no-store, max-age=0");
   res.headers.set("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
   if (!deployed || restricted || process.env.EPREST_INDEX !== "1")
@@ -36,6 +44,6 @@ export function proxy(req: NextRequest) {
 }
 export const config = {
   matcher: [
-    "/((?!api/|api$|upload|arquivo/|health|_next/static|_next/image|fotos/|icon.svg|favicon.ico).*)",
+    "/((?!api/|api$|upload|estudio$|leitura$|apostilas$|arquivo/|health|_next/static|_next/image|fotos/|icon.svg|favicon.ico).*)",
   ],
 };

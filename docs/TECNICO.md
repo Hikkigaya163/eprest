@@ -10,6 +10,10 @@
 | `components/exams.tsx`, `lib/exams.ts` | Editor de questões, realização, avaliação, cálculo da média e registro das tentativas. |
 | `components/portal.tsx` | Painel do aluno, sala de aula, sincronização, histórico e solicitações. |
 | `components/admin.tsx` | Painel administrativo, matrículas, editor, prévia, publicações, envios e equipe. |
+| `components/open-book.tsx`, `components/reader.tsx`, `components/article-reader.tsx`, `components/books.tsx` | Leitor, prévia e integração no editor. |
+| `lib/books/`, `app/apostilas/`, `app/leitura/` | Conversão, armazenamento, validação de acesso, busca e renderização das páginas. |
+| `components/drive.tsx`, `components/drive-kit.tsx`, `app/drive.css` | Arquivos, pastas e navegação da equipe. |
+| `lib/books/manage.ts`, `lib/books/drive.ts` | Validação, persistência e montagem das aulas. |
 | `components/ui.tsx`, `app/style.css`, `app/v2.css`, `app/v3.css`, `app/v4.css` | Componentes compartilhados, identidade visual e estilos responsivos. |
 | `components/roles.tsx`, `components/launch.tsx` | Contas, confirmação de função e diagnóstico do Owner. |
 | `lib/guards.ts`, `lib/http.ts`, `proxy.ts` | Segundo fator, limitação de requisições, origem e política de conteúdo. |
@@ -24,7 +28,7 @@
 | `components/identity.tsx`, `lib/people.ts`, `lib/shared.ts` | Cadastro, Google, CPF, gestão de usuários, solicitações e tags. |
 | `components/legal.tsx`, `components/settings.tsx` | Políticas, rodapé, WhatsApp, edição de configurações e central de e-mail. |
 | `lib/vault.ts`, `lib/mail.ts` | Proteção de dados, mensagens e integração com o Resend. |
-| `tests/portal.test.ts`, `tests/services.test.ts` | Cenários automatizados com banco temporário. |
+| `tests/portal.test.ts`, `tests/services.test.ts`, `tests/release.test.ts`, `tests/books.test.ts`, `tests/drive.test.ts` | Cenários automatizados com banco temporário. |
 | `scripts/` | Inicialização local e backup com o servidor parado. |
 
 ## Escolhas de implementação
@@ -46,6 +50,38 @@ Cada versão guarda a lista de provas no campo `exams`. A chave do módulo é o 
 A tabela `exam_attempts` vincula matrícula, prova, tentativa sequencial, respostas, notas, resultado, comentário, data e responsável pela correção. A gravação usa transação com bloqueio da matrícula, validação da sequência e restrição de unicidade. Questões objetivas valem zero ou cem. Uma nota nula aguarda a equipe. A média das questões é arredondada para o inteiro mais próximo antes da comparação com a nota mínima. A atualização do progresso, o envio, a correção e o registro externo respeitam os requisitos da versão original.
 
 A v4 reduz as consultas conforme a tela. Listas administrativas como a de matrículas ainda carregam todos os resultados disponíveis. Antes de escalar, paginar resultados e respostas, limitar o conteúdo retornado por tela e medir o desempenho com arquivos e matrículas em volume.
+
+## Drive na versão 5.3
+
+O endereço `/admin/drive` usa o controle de acesso da área administrativa. A página de uma coleção está em `/admin/drive/{id}`. A ação `drive` na API exige sessão válida de Admin ou Owner em cada requisição. A consulta retorna títulos e identificadores para gestão. A entrega dos capítulos segue o fluxo de leitura protegido.
+
+As coleções são criadas pela gestão no Drive. O portal usa as tabelas do banco e inicia sem coleções em uma base nova.
+
+As tabelas `drive_collections`, `drive_modules` e `drive_items` armazenam metadados, ordem e referências a `booklets`. Chaves estrangeiras separam os vínculos da edição original. Alterações usam uma transação, verificação de revisão e bloqueio da linha da coleção para evitar sobrescrever o trabalho de outro gestor. O Drive registra operações na auditoria. Arquivar uma coleção oculta a pasta do seletor sem remover as apostilas. Os três conjuntos de dados entram no backup do banco.
+
+Ao criar ou editar um curso, o seletor consulta as coleções ativas e confirma a revisão da escolha antes de gerar as aulas. Os títulos e módulos ficam gravados na estrutura do curso. A edição da apostila é referenciada pelo identificador imutável. Cada aula da coleção guarda em `origin` o identificador do item, módulo, revisão e valores originais para detectar personalizações. A aplicação retira esses campos e o identificador da edição das respostas públicas e do aluno.
+
+A ação `syncDrive` separa prévia e confirmação. A confirmação verifica a revisão da coleção e a assinatura do estado dos cursos e matrículas. Bloqueia as linhas em ordem, compara o estado e gera versões independentes a partir de cada plano de estudos anterior. Só a versão indicada por `courses.version` entra no catálogo. O próximo número de versão é alocado pelo maior número do curso, incluindo as versões reservadas para as turmas. O processo troca a versão das matrículas elegíveis sem regravar o progresso. A alteração do curso, a cópia das posições de leitura, a invalidação das autorizações da edição anterior e a auditoria fazem parte da mesma transação.
+
+Na migração, `drive_baseline` e `legacy_courses` registram as estruturas e versões anteriores para sugerir vínculos. O marcador `link-5.3` impede nova captura na reinicialização. As coleções e versões antigas são preservadas.
+
+O endpoint privado `POST /estudio` recebe JSON estruturado de Admin ou Owner, com verificação da origem, controle de revisão e limite de 16 MB por envio. O servidor valida cada bloco e decodifica as imagens WebP antes de aceitar um rascunho em `book_drafts` ou criar uma edição em `booklets`. A prévia do criador usa o componente de leitura com os dados locais. A entrega aos alunos continua sujeita ao serviço de leitura.
+
+## Leitura protegida
+
+A rota POST `/apostilas` aceita somente gestores autenticados. O parse5 interpreta a estrutura em memória. O importador converte os blocos reconhecidos e o Sharp valida e recodifica as imagens embutidas. O processo não executa código do arquivo e não busca imagens externas. A base armazena edições em `booklets`, páginas e texto para busca em `book_pages`, e a posição da matrícula em `reading_places`. Um identificador de conteúdo evita importar repetidamente a mesma edição. As páginas são gravadas na mesma transação da edição. Os dados pedagógicos são legíveis por quem administra o banco.
+
+O campo opcional `book` da aula identifica uma edição. A página pública omite o campo. A sala do aluno recebe apenas o indicador de disponibilidade. A nova coluna `booklets.presentation` guarda os dados de apresentação. Edições antigas sem cabeçalho continuam usando os dados disponíveis no banco.
+
+1. O botão abre `/apostila` sem parâmetros. Sem sessão, a página redireciona para `/entrar`. O documento inicial não contém a apostila.
+2. As abas conferem a janela e a origem exata nos eventos de `postMessage`. A aula pede `preparar` por POST em `/leitura`. O servidor resolve a edição pela versão da matrícula ativa. A prévia exige Admin ou Owner.
+3. A aula transmite o código exclusivamente à nova janela. O leitor usa `iniciar` para trocá-lo por uma autorização, em transação, até 30 segundos após a emissão. A nova autorização fica na memória da aba e exige o cookie da mesma sessão. Os dois segredos são aleatórios. A tabela `reading_access` armazena somente seus resumos, em sequência. A exclusão da sessão remove os registros por cascata.
+4. O servidor confere a origem, a sessão e os direitos sobre a edição em cada consulta. A abertura entrega metadados, capa e sumário. A ação `capitulo` entrega os blocos de um capítulo. `buscar` retorna índices de trechos. `posicao` registra o trecho sincronizado para a matrícula, exceto na prévia. `verificar` confere o acesso a cada 10 segundos de visibilidade e ao retornar à aba. `fechar` libera a autorização.
+5. A aba oculta esconde o conteúdo até a revalidação. O navegador recebe um aviso de encerramento de sessão entre abas pelo BroadcastChannel ou por evento de armazenamento local, sem dados da conta. Os controles de impressão, o isolamento do componente e os atalhos limitam cópias casuais. O conteúdo de um capítulo recebido pode ser gravado pelo aluno.
+
+A API de leitura aceita até 150 pedidos por conta a cada minuto, incluindo até 25 aberturas, 45 capítulos e 30 buscas. O importador aceita 30 operações em cinco minutos por gestor. Mantenha as dependências opcionais de plataforma do Sharp. A marca visual usa os oito primeiros caracteres da matrícula e está sujeita a coincidências.
+
+Os materiais ficam fora do repositório e das imagens Docker. Guarde os originais em um local privado e importe o conteúdo pelo portal. Os testes geram dados fictícios em uma base temporária.
 
 ## Dados da versão 3
 
@@ -80,4 +116,4 @@ Siga [VPS com Docker](VPS-DOCKER.md), [segurança e privacidade](SEGURANCA.md) e
 
 ## Limites da entrega
 
-A versão local não contém assinatura digital, emissão automática de certificados, aulas oficiais, importação automatizada do Drive nem hospedagem. Não há verificação de tempo mínimo de exibição ou identidade de participante para capacitação regulamentada. O painel permite registrar manualmente a evidência de avaliação ou prática realizada fora do site. O arquivo de teste automatizado usa o executor de testes do Node. O fluxo no GitHub Actions valida compilação e testes, sem publicar o projeto.
+A versão local não contém assinatura digital, emissão automática de certificados, aulas oficiais, sincronização com o Google Drive nem hospedagem. Não há verificação de tempo mínimo de exibição ou identidade de participante para capacitação regulamentada. O painel permite registrar manualmente a evidência de avaliação ou prática realizada fora do site. O arquivo de teste automatizado usa o executor de testes do Node. O fluxo no GitHub Actions valida compilação e testes, sem publicar o projeto.
