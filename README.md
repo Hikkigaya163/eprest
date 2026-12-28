@@ -2,9 +2,19 @@
 
 Portal local em português com catálogo, sala de aula e gestão. A demonstração funciona sem Docker, sem conta de nuvem e sem chaves de API. A primeira instalação baixa as dependências do npm. As imagens, fontes, o vídeo curto, as legendas e o PDF de teste estão no projeto ou nas dependências.
 
-## Versão 4.0 • Windows e VPS com Docker
+## Versão 5.0 • Apostilas integradas
 
-**Primeiro teste** — Extraia em uma pasta nova. Para aproveitar a v3, leia a seção de atualização antes de iniciar. Para explorar sem dados antigos, abra **INICIAR-WINDOWS.cmd** e acesse [a entrada local](http://127.0.0.1:3000/entrar). Use **Owner Carlos → Contas e cargos**. Escolha um novo cargo para João, confirme e recarregue. Para desfazer todas as alterações nos perfis de exemplo, clique em **Restaurar cargos de teste** como Carlos. Sua própria função fica protegida.
+**Instalação sem apostilas.** O editor começa sem material de leitura cadastrado. A escola mantém os materiais no banco do portal, fora do Git, dos pacotes de instalação e da imagem Docker. A atualização preserva as edições já cadastradas no banco.
+
+**Para cadastrar as apostilas**, abra **Administração → Cursos → Editar → 2. Conteúdo**. Importe os arquivos de leitura gerados pelo Modelo EPREST. Abra a prévia antes de salvar. A instalação privada só publica cursos por ação da equipe.
+
+O leitor recebe imagens de páginas com marca da matrícula, sem enviar o HTML original ao aluno. Mantenha o projeto em repositório privado. Capturas de tela e cópias das imagens continuam possíveis. Um PDF adicionado em campo separado continua disponível para download.
+
+[Guia de apostilas, proteção e limites](docs/APOSTILAS.md)
+
+## Windows e VPS com Docker
+
+**Primeiro teste** — Extraia em uma pasta nova. Para aproveitar a v4 ou a v3, leia a seção de atualização antes de iniciar. Para explorar sem dados antigos, abra **INICIAR-WINDOWS.cmd** e acesse [a entrada local](http://127.0.0.1:3000/entrar). Use **Owner Carlos → Contas e cargos**. Escolha um novo cargo para João, confirme e recarregue. Para desfazer todas as alterações nos perfis de exemplo, clique em **Restaurar cargos de teste** como Carlos. Sua própria função fica protegida.
 
 **Depois do teste** — Comece a VPS a partir de uma extração limpa. Consulte [Docker na VPS](docs/VPS-DOCKER.md) e [revisão dos 33 itens de segurança e privacidade](docs/SEGURANCA.md). O painel **Owner → Publicação** mostra o que falta conferir. A base da VPS começa sem contas de exemplo, cursos ou matrículas. Suba os cursos definitivos no ambiente privado da VPS. Não há importador automático de dados locais para o PostgreSQL do servidor.
 
@@ -23,7 +33,8 @@ Todos os cursos são gratuitos. A marca e o texto usam Montserrat, instalada com
 1. Encerre o servidor antigo com **Ctrl+C**. No terminal da pasta antiga, rode `npm.cmd run backup` no Windows ou `npm run backup` nos demais sistemas. Guarde a cópia e mantenha a pasta original.
 2. Extraia o ZIP em uma pasta nova. Copie a pasta antiga `dados` inteira para a nova pasta `eprest`, ao lado de `package.json`. A estrutura deve ficar `eprest/dados/pg` e `eprest/dados/files`. No modo privado, copie `dados-privados` e também o seu `.env.local`. Se usa `EPREST_DATA`, revise o caminho para que a nova instalação aponte para uma cópia separada. Não mescle duas bases já iniciadas.
 3. Inicie a nova cópia conforme o roteiro abaixo. O portal atualiza as tabelas e cria a chave local. Confira aulas, anexos, matrículas, notas e conclusões. A partir da versão 3, preserve também o arquivo oculto `.eprest-key` da pasta de dados ou a chave externa que configurou. Na v4, os segredos antigos de autenticação são protegidos na primeira abertura. Códigos pendentes de cadastro ou senha devem ser solicitados novamente. Não copie `node_modules` ou `.next` entre instalações. Se precisar voltar, pare o servidor novo e use a pasta original intacta.
-4. As provas de exemplo só entram em uma **base nova**. O sistema preserva as provas cadastradas. Não adiciona avaliações a cursos antigos. As matrículas existentes continuam vinculadas à versão em que o aluno entrou. Para testar uma atualização, matricule um segundo aluno ou publique uma cópia do curso.
+4. Confira as matrículas e o progresso no banco atualizado. Os materiais novos devem ser cadastrados no painel de gestão.
+5. As provas de exemplo só entram em uma **base nova**. O sistema preserva as provas cadastradas. Não adiciona avaliações a cursos antigos. As matrículas existentes continuam vinculadas à versão em que o aluno entrou. Para testar uma atualização, matricule um segundo aluno ou publique uma cópia do curso.
 
 Esses passos se aplicam ao banco local padrão. Se você configurou um PostgreSQL externo, faça backup do banco e dos anexos separadamente e teste com uma cópia. Não use a conexão do banco antigo nas duas instalações.
 
@@ -60,7 +71,7 @@ No cabeçalho, selecione **Área do aluno**. Em **Testar a versão local**, cliq
 
 **Exemplo de fluxo completo** — Abra o curso Rotinas de inspeção como aluno e solicite acesso. Em outra janela, abra Admin, Matrículas e libere o pedido. Atualize a janela do aluno. O curso deve abrir. Para consultar uma solicitação de certificado, use Comunicação de riscos em Portal, Certificados.
 
-O catálogo vem com nove ofertas ilustrativas e exemplos de aulas. Os temas, cargas horárias e nomes das pessoas de teste são dados de demonstração. As imagens de capa são ilustrativas. A marca gráfica é uma proposta para a reformulação. Não há aulas reais importadas do Drive. O vídeo de 24 segundos é uma apresentação visual, sem narração.
+A demonstração traz nove ofertas ilustrativas. Os temas, cargas horárias e nomes das pessoas de teste são dados de demonstração. As imagens de capa são ilustrativas. A marca gráfica é uma proposta para a reformulação. Não há aulas reais importadas do Drive. O vídeo de 24 segundos é uma apresentação visual, sem narração.
 
 ## Provas e correção
 
@@ -93,7 +104,7 @@ O catálogo vem com nove ofertas ilustrativas e exemplos de aulas. Os temas, car
 - O cadastro cria um aluno com perfil privado. Use um e-mail fictício no modo de demonstração. O código de confirmação ou recuperação aparece na tela de teste. Nesse modo não há envio externo. As contas de demonstração entram apenas pelos botões de teste.
 - Para criar outro gestor, cadastre um aluno e use a conta Owner em Contas e cargos. Ao alterar a função, as sessões do usuário terminam. No próximo login, o gestor deve configurar um aplicativo autenticador TOTP. O owner nunca pode remover a própria função. Carlos pode restaurar os cargos de exemplo. Apenas a demonstração permite entrar por esses botões. Em uma base privada, use um código novo do aplicativo autenticador para alterar cargos, bloquear, excluir ou mudar configurações.
 - Não existe acesso de instrutor. A equipe administrativa pode registrar uma referência de evidência de aprovação fornecida fora do sistema.
-- As aulas podem incluir texto, MP4 ou WebM até 2 GB, PDF até 40 MB e legenda WebVTT de até 8 MB. Para maior compatibilidade, use vídeo MP4 H.264 com áudio AAC. A capa aceita JPEG, PNG ou WebP até 8 MB. Não há transcodificação local. Aguarde o indicador de envio e teste o arquivo antes de publicar. Em caso de cancelamento ou falha, selecione o arquivo de novo.
+- As aulas podem incluir uma apostila do Modelo EPREST de até 4 MiB, texto, MP4 ou WebM até 2 GB, PDF até 40 MB e legenda WebVTT de até 8 MB. Para maior compatibilidade, use vídeo MP4 H.264 com áudio AAC. A capa aceita JPEG, PNG ou WebP até 8 MB. Não há transcodificação local. Aguarde o indicador de envio e teste o arquivo antes de publicar. Em caso de cancelamento ou falha, selecione o arquivo de novo.
 - O rascunho é salvo pelo botão **Salvar rascunho**. Salve antes de sair. As alterações da grade entram em vigor ao publicar. Uma nova versão só muda as novas matrículas. As anteriores conservam sua versão. Arquivar retira a oferta do catálogo e mantém o histórico.
 - A matrícula pode ser direta ou exigir liberação. A organização de turmas para empresas fica registrada no painel. A equipe pode exigir comprovação de uma prática ou avaliação externa além das provas online. A conclusão de aulas depende da ação do aluno. A barra mede o conteúdo, sem comprovar presença ou tempo regulamentar.
 - O vídeo salva a posição em intervalos de 15 segundos durante a reprodução e em pausas. Se a rede cair, mantenha a aba aberta até reaparecer a confirmação de gravação. Não há funcionamento offline garantido.

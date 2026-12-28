@@ -71,3 +71,25 @@ ALTER TABLE request_limits ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON request_limits FROM PUBLIC;
 CREATE INDEX IF NOT EXISTS session_person ON sessions(uid);
 CREATE INDEX IF NOT EXISTS mail_history ON mail_log(created);
+
+-- V5. Edições imutáveis de apostilas. Não existe ativo HTML em assets.
+CREATE TABLE IF NOT EXISTS booklets (
+ id text PRIMARY KEY, fingerprint text NOT NULL UNIQUE, title text NOT NULL,
+ group_name text NOT NULL, seq integer NOT NULL, chapters jsonb NOT NULL,
+ page_count integer NOT NULL CHECK(page_count BETWEEN 1 AND 600),
+ created timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS book_pages (
+ book text REFERENCES booklets(id) ON DELETE CASCADE, num integer NOT NULL,
+ data jsonb NOT NULL, terms text NOT NULL, PRIMARY KEY (book,num)
+);
+CREATE TABLE IF NOT EXISTS reading_places (
+ enrollment text REFERENCES enrollments(id) ON DELETE CASCADE,
+ lesson text NOT NULL, book text NOT NULL, num integer NOT NULL,
+ PRIMARY KEY (enrollment,lesson,book),
+ FOREIGN KEY (book,num) REFERENCES book_pages(book,num)
+);
+ALTER TABLE booklets ENABLE ROW LEVEL SECURITY;
+ALTER TABLE book_pages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE reading_places ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON booklets,book_pages,reading_places FROM PUBLIC;

@@ -16,3 +16,18 @@ next-env.d.ts
 *.key
 *.part
 volume/
+
+# Fontes editoriais são privadas e não fazem parte do portal.
+*.htm
+*.html
+*.zip
+
+# Materiais externos ao código. A rota app/apostilas/ faz parte do portal.
+/apostilas/
+/acervo/
+/materiais/
+/colecoes/
+/coleções/
+*.epb
+*.pdf
+!exemplos/guia.pdf

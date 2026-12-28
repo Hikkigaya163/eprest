@@ -10,6 +10,8 @@
 | `components/exams.tsx`, `lib/exams.ts` | Editor de questões, realização, avaliação, cálculo da média e registro das tentativas. |
 | `components/portal.tsx` | Painel do aluno, sala de aula, sincronização, histórico e solicitações. |
 | `components/admin.tsx` | Painel administrativo, matrículas, editor, prévia, publicações, envios e equipe. |
+| `components/reader.tsx`, `components/books.tsx`, `app/v5.css` | Leitor, prévia e integração no editor. |
+| `lib/books/`, `app/apostilas/`, `app/leitura/` | Conversão, armazenamento, validação de acesso, busca e renderização das páginas. |
 | `components/ui.tsx`, `app/style.css`, `app/v2.css`, `app/v3.css`, `app/v4.css` | Componentes compartilhados, identidade visual e estilos responsivos. |
 | `components/roles.tsx`, `components/launch.tsx` | Contas, confirmação de função e diagnóstico do Owner. |
 | `lib/guards.ts`, `lib/http.ts`, `proxy.ts` | Segundo fator, limitação de requisições, origem e política de conteúdo. |
@@ -24,7 +26,7 @@
 | `components/identity.tsx`, `lib/people.ts`, `lib/shared.ts` | Cadastro, Google, CPF, gestão de usuários, solicitações e tags. |
 | `components/legal.tsx`, `components/settings.tsx` | Políticas, rodapé, WhatsApp, edição de configurações e central de e-mail. |
 | `lib/vault.ts`, `lib/mail.ts` | Proteção de dados, mensagens e integração com o Resend. |
-| `tests/portal.test.ts`, `tests/services.test.ts` | Cenários automatizados com banco temporário. |
+| `tests/portal.test.ts`, `tests/services.test.ts`, `tests/release.test.ts`, `tests/books.test.ts` | Cenários automatizados com banco temporário. |
 | `scripts/` | Inicialização local e backup com o servidor parado. |
 
 ## Escolhas de implementação
@@ -46,6 +48,16 @@ Cada versão guarda a lista de provas no campo `exams`. A chave do módulo é o 
 A tabela `exam_attempts` vincula matrícula, prova, tentativa sequencial, respostas, notas, resultado, comentário, data e responsável pela correção. A gravação usa transação com bloqueio da matrícula, validação da sequência e restrição de unicidade. Questões objetivas valem zero ou cem. Uma nota nula aguarda a equipe. A média das questões é arredondada para o inteiro mais próximo antes da comparação com a nota mínima. A atualização do progresso, o envio, a correção e o registro externo respeitam os requisitos da versão original.
 
 A v4 reduz as consultas conforme a tela. Listas administrativas como a de matrículas ainda carregam todos os resultados disponíveis. Antes de escalar, paginar resultados e respostas, limitar o conteúdo retornado por tela e medir o desempenho com arquivos e matrículas em volume.
+
+## Leitura na versão 5
+
+A rota POST `/apostilas` aceita somente gestores autenticados. O parse5 interpreta a estrutura em memória. O importador converte os blocos reconhecidos e o Sharp valida e recodifica as imagens embutidas. O processo não executa código do arquivo e não busca imagens externas. A base armazena edições em `booklets`, páginas e texto para busca em `book_pages`, e a posição da matrícula em `reading_places`. Um identificador de conteúdo evita importar repetidamente a mesma edição. As páginas são gravadas na mesma transação da edição. Os dados pedagógicos são legíveis por quem administra o banco.
+
+O campo opcional `book` de uma aula guarda a edição. A página pública omite o campo. A sala do aluno recebe apenas um indicador de disponibilidade. Para cada POST em `/leitura`, o servidor verifica a origem e a sessão, cruza o usuário com a matrícula ativa, a versão e a aula, e resolve o material. A prévia exclusiva de gestão não atualiza a posição. A rotina desenha a marca e o conteúdo com `@napi-rs/canvas` e as fontes locais em `lib/fontes`. As fontes são instâncias da Montserrat em pesos 450 e 700, derivadas de @fontsource-variable/montserrat, sob a licença incluída. Mantenha as dependências opcionais de plataforma do npm para o Canvas e o Sharp.
+
+Os limites atuais por conta são 100 pedidos do leitor, 45 páginas e 30 buscas por minuto. O importador aceita 30 operações em cinco minutos por gestor. A resposta de página usa WebP com cache privado desabilitado. A busca devolve números de página e o sumário inclui títulos e referências externas. A marca usa os oito primeiros caracteres da matrícula. É um indício para conferência, sujeito a coincidências. Monitore o custo de renderização e o volume de tráfego antes de abrir turmas grandes.
+
+Os materiais ficam fora do repositório e das imagens Docker. Guarde os originais em um local privado e importe o conteúdo pelo portal. Os testes geram dados fictícios em uma base temporária.
 
 ## Dados da versão 3
 

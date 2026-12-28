@@ -1,4 +1,6 @@
-EPREST 4.0  |  Portal de cursos gratuitos
+EPREST 5.0  |  Portal de cursos gratuitos
+
+O pacote vem sem apostilas. Mantenha os materiais da escola fora do Git.
 
 TESTE NO WINDOWS
 1. Extraia o ZIP por completo em uma pasta nova. Instale o Node.js 24 com npm.
@@ -7,14 +9,27 @@ TESTE NO WINDOWS
 4. Em Área do aluno, use os botões de demonstração. Use só dados fictícios.
 5. Para encerrar o servidor, pressione Ctrl+C no terminal.
 
+APOSTILAS
+Publique um curso de teste com uma apostila e matricule um aluno.
+Entre com essa conta e abra a aula em Meus cursos.
+Teste o sumário, a lupa, o zoom e a retomada de página.
+Como Admin ou Owner, entre em Cursos > Editar > 2. Conteúdo.
+Use Importar apostilas para enviar HTMLs do Modelo EPREST.
+Confira a prévia, salve o rascunho e revise antes de publicar.
+
+Alunos devem acessar o portal privado. A demonstração tem logins livres.
+O aluno recebe páginas com marca da matrícula. Capturas e cópias das
+imagens ainda são possíveis. Anexos PDF continuam com download permitido.
+Veja docs/APOSTILAS.md antes de cadastrar o material.
+
 CONTAS E CARGOS
 Entre como Owner Carlos e abra Contas e cargos. Escolha o cargo de João,
 confira as permissões e confirme. Saia e entre como João para testar.
 Use Restaurar cargos de teste na conta de Carlos para voltar ao padrão.
 Seu próprio cargo fica protegido. O Admin não pode alterar cargos.
 
-ATUALIZAÇÃO DA V3
-Para preservar dados locais, pare a v3 e siga README.md antes de iniciar a v4.
+ATUALIZAÇÃO DA V4
+Para preservar dados locais, pare a v4 e siga README.md antes de iniciar a v5.
 Trabalhe numa cópia completa, incluindo a chave oculta. Nunca misture bases.
 
 VPS COM DOCKER

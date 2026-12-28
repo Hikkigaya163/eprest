@@ -141,7 +141,7 @@ test("Ciclo de vida do portal com PostgreSQL local", async (t) => {
       assert.equal(v.courses.length, 9);
       assert.ok(
         v.courses.every((c) =>
-          c.lessons.every((l) => !l.body && !l.video && !l.pdf),
+          c.lessons.every((l) => !l.body && !l.video && !l.pdf && !l.book),
         ),
       );
       assert.equal(v.people.length, 0);

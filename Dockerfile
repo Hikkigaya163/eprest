@@ -15,6 +15,7 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/.next ./.next
 COPY --from=build /app/next.config.mjs ./
 COPY --from=build /app/public ./public
+COPY --from=build /app/lib/fontes ./lib/fontes
 COPY --from=build /app/lib/schema.sql ./lib/schema.sql
 COPY --from=build /app/scripts ./scripts
 RUN mkdir -p /app/.next/cache && chown -R node:node /app/.next/cache

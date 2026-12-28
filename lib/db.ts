@@ -12,6 +12,7 @@ import {
   timingSafeEqual,
   randomUUID,
 } from "node:crypto";
+import { options as bookOptions } from "./books/store";
 import { seed } from "./seed";
 import {
   ready,
@@ -272,7 +273,7 @@ export function publicInfo(c: Course): Course {
   return {
     ...c,
     exams: c.exams.map((x) => ({ ...x, questions: [] })),
-    lessons: c.lessons.map((l) => ({
+    lessons: c.lessons.map(({ book, ...l }) => ({
       ...l,
       body: "",
       pdf: "",
@@ -354,6 +355,10 @@ export async function view(path: string[], user: User | null): Promise<View> {
       path[2] !== e.id
     )
       e.course = publicInfo(e.course);
+    else
+      e.course.lessons = e.course.lessons.map(({ book, ...l }) =>
+        book ? { ...l, book: "available" } : l,
+      );
     e.course.exams = exams;
   }
   const fav = isStudent
@@ -429,6 +434,8 @@ export async function view(path: string[], user: User | null): Promise<View> {
           path[2]))
         ? await identity(q, user)
         : undefined,
+    books:
+      admin && area === "cursos" && path[2] ? await bookOptions(q) : undefined,
     tags,
     path,
     user,

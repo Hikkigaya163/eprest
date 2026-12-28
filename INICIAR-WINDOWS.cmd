@@ -12,7 +12,7 @@ node -e "const [a,b]=process.versions.node.split('.').map(Number); process.exit(
 if errorlevel 1 goto precisa_node
 where npm.cmd >nul 2>&1
 if errorlevel 1 goto precisa_node
-if exist "node_modules\next\dist\bin\next" if exist "node_modules\@fontsource-variable\montserrat\index.css" if exist "node_modules\google-auth-library\package.json" if exist "node_modules\pdf-lib\package.json" if exist "node_modules\sharp\package.json" goto iniciar
+if exist "node_modules\next\dist\bin\next" if exist "node_modules\@fontsource-variable\montserrat\index.css" if exist "node_modules\google-auth-library\package.json" if exist "node_modules\pdf-lib\package.json" if exist "node_modules\sharp\package.json" if exist "node_modules\@napi-rs\canvas\package.json" if exist "node_modules\parse5\package.json" goto iniciar
 echo Instalando dependencias. Aguarde a primeira instalacao.
 call npm.cmd ci
 if errorlevel 1 goto falha

@@ -2,6 +2,8 @@
 
 ## Primeiros passos
 
+Consulte [Apostilas no portal](APOSTILAS.md) para importar o material de leitura, revisar a prévia e verificar a marca de uma matrícula.
+
 Na demonstração, entre em **Área do aluno → Testar a versão local**. As quatro contas estão disponíveis por botão, sem senha. Use só dados de teste. Para conferir os dois lados de um pedido, use uma janela comum e outra anônima. Na instalação privada, os botões desaparecem. Consulte o [guia de instalação](../README.md) para separar as bases.
 
 | Tarefa | Onde fazer | Quem pode |
@@ -9,6 +11,7 @@ Na demonstração, entre em **Área do aluno → Testar a versão local**. As qu
 | Solicitar e acompanhar certificado | Portal → Certificados | Aluno da matrícula concluída |
 | Analisar o pedido e registrar entrega | Administração → Certificados | Admin e Owner |
 | Criar, publicar, enviar capa e selecionar tags existentes | Administração → Cursos | Admin e Owner |
+| Importar, vincular e conferir apostilas | Cursos → Editar → 2. Conteúdo | Admin e Owner |
 | Corrigir provas, liberar matrícula e responder dúvidas | Provas, Matrículas e Solicitações | Admin e Owner |
 | Bloquear, reativar ou excluir aluno | Administração → Alunos | Admin e Owner |
 | Alterar cargos e gerenciar outras contas | Contas e cargos | Owner |

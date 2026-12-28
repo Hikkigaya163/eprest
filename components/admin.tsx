@@ -1,4 +1,6 @@
 "use client";
+import { BookBatch, BookField } from "./books";
+import type { BookOption } from "@/lib/books/format";
 import { Launch } from "./launch";
 import { AccountActions, PrivateData } from "./identity";
 import { OwnerSettings, Tags, TagSelect } from "./settings";
@@ -116,7 +118,9 @@ export function Admin({ v, args }: { v: View; args: Record<string, string> }) {
   const hit = (s: string) => normalize(s).includes(normalize(search));
   const records = v.all.filter(
     (e) =>
-      hit(e.person!.email + e.person!.name + e.course.title) &&
+      hit(
+        e.person!.email + e.person!.name + e.course.title + e.id.slice(0, 8),
+      ) &&
       (status === "Todas" || tally(e).state === status) &&
       (cid === "Todos os cursos" || cid === e.course.title),
   );
@@ -213,7 +217,11 @@ export function Admin({ v, args }: { v: View; args: Record<string, string> }) {
             type="search"
             className="find"
             placeholder={
-              area === "cursos" ? "Buscar por título" : "Pesquisar nesta lista"
+              area === "cursos"
+                ? "Buscar por título"
+                : area === "matriculas"
+                  ? "Aluno, curso ou matrícula"
+                  : "Pesquisar nesta lista"
             }
             aria-label="Pesquisar nesta lista"
             value={search}
@@ -380,7 +388,8 @@ export function Admin({ v, args }: { v: View; args: Record<string, string> }) {
                   {e.person!.name} · {e.course.title}
                 </h3>
                 <small>
-                  {e.person!.email} · v{e.version} · Atualização em{" "}
+                  {e.person!.email} · v{e.version} · Matrícula{" "}
+                  {e.id.slice(0, 8).toUpperCase()} · Atualização em{" "}
                   {when(e.updated)}
                 </small>
                 <Meter e={e} />
@@ -720,6 +729,12 @@ function Editor({
       ? { ...course, title: course.title + (copy ? " (cópia)" : "") }
       : blank,
   );
+  const [books, setBooks] = useState<BookOption[]>(v.books || []);
+  function addBooks(items: BookOption[]) {
+    setBooks((old) => [
+      ...new Map([...items, ...old].map((b) => [b.id, b])).values(),
+    ]);
+  }
   const [step, setStep] = useState(exams ? 2 : 0),
     [preview, setPreview] = useState(false),
     [uploading, setUploading] = useState(0);
@@ -791,7 +806,8 @@ function Editor({
     );
   }
   const steps = ["Dados", "Conteúdo", "Provas", "Regras", "Revisão"];
-  const lock = job.busy || uploading > 0;
+  const [importing, setImporting] = useState(false);
+  const lock = job.busy || uploading > 0 || importing;
   const issue = checkCourse(c);
   if (preview)
     return (
@@ -843,7 +859,10 @@ function Editor({
           </button>
         ))}
       </div>
-      <fieldset disabled={job.busy} className="surface panel stack">
+      <fieldset
+        disabled={job.busy || importing}
+        className="surface panel stack"
+      >
         {step === 0 && (
           <>
             {field("Título do curso", "title")}
@@ -922,6 +941,13 @@ function Editor({
               Use o mesmo nome de módulo para agrupar aulas consecutivas. Vídeos
               MP4 ou WebM até 2 GB, PDF até 40 MB e legendas VTT.
             </p>
+            <BookBatch
+              locked={lock}
+              busy={setImporting}
+              add={addBooks}
+              lessons={c.lessons}
+              change={(lessons) => patch({ lessons })}
+            />
             {c.lessons.map((l, i) => (
               <details
                 key={l.id}
@@ -930,6 +956,7 @@ function Editor({
               >
                 <summary>
                   {i + 1}. {l.title || "Nova aula"}
+                  {l.book && <span className="bk-tag">Apostila</span>}
                 </summary>
                 <div className="stack">
                   <div className="pair">
@@ -953,6 +980,14 @@ function Editor({
                       onChange={(e) => adjust(l, { body: e.target.value })}
                     />
                   </Field>
+                  <BookField
+                    lesson={l}
+                    options={books}
+                    change={(p) => adjust(l, p)}
+                    locked={lock}
+                    busy={setImporting}
+                    add={addBooks}
+                  />
                   <div className="stack">
                     {(["video", "pdf", "vtt"] as const).map((k) => (
                       <FileUpload
@@ -1082,6 +1117,8 @@ function Editor({
               <p key={l.id}>
                 {i + 1}. {l.module} · {l.title}
                 {l.required ? " (obrigatória)" : ""}
+                {l.book && " · Apostila protegida"}
+                {l.pdf && " · PDF para download"}
               </p>
             ))}
             {c.exams.map((x) => (

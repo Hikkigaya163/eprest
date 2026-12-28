@@ -176,6 +176,20 @@ export async function updateProgress(q: Q, user: User, b: any) {
   return { saved: true, complete, go: x ? examLink(e, x) : undefined };
 }
 async function filesOk(q: Q, c: Content) {
+  const books = [
+    ...new Set(c.lessons.flatMap((l) => (l.book ? [l.book] : []))),
+  ];
+  if (books.length) {
+    const list = await q(
+      "select id from booklets where id=any($1::text[]) for share",
+      [books],
+    );
+    ensure(
+      list.length === books.length,
+      "Apostila indisponível. Revise o conteúdo das aulas.",
+      400,
+    );
+  }
   for (const [id, mime] of c.lessons
     .flatMap((l) => [
       [l.video, "video/"],

@@ -18,6 +18,12 @@ Use dados fictícios. Registre a versão, data, cenário e observações em cada
 | Enviar dúvida e responder pelo painel | A resposta aparece em Solicitações do aluno correto. | |
 | Tentar editar um curso como aluno | O aluno volta à área permitida. | |
 | Duplicar curso e salvar rascunho | A cópia só aparece no painel até ser publicada. | |
+| Iniciar com uma base nova | Nenhuma apostila vem cadastrada. A gestão consegue importar um material de teste. | |
+| Abrir uma aula com apostila usando uma matrícula de teste e recarregar após mudar a página | O leitor recupera a posição e não conclui a aula automaticamente. | |
+| Buscar uma palavra sem acentos e mudar o zoom | As páginas aparecem como resultados e o leitor amplia o conteúdo. | |
+| Suspender a matrícula com uma página aberta | O próximo pedido é negado e a aba aberta oculta a página no próximo controle de acesso. | |
+| Importar apostila nova em Conteúdo e abrir a prévia | A gestão confere a página com marca de prévia e consegue salvar sem PDF. | |
+| Verificar a aba de rede na aula com apostila | O leitor recebe sumário, índices de resultado e uma imagem por página, sem o HTML original. | |
 | Enviar vídeo, PDF ou legenda | A gestão consegue abrir o arquivo. O aluno acessa apenas depois da liberação. | |
 | Publicar uma nova versão | A conclusão de uma versão anterior permanece intacta. | |
 | Alternar o tema e recarregar | A preferência é mantida no catálogo, no portal e na administração. | |
