@@ -109,3 +109,26 @@ CREATE INDEX IF NOT EXISTS reading_access_sessions ON reading_access(session_has
 CREATE INDEX IF NOT EXISTS reading_access_expires ON reading_access(expires);
 ALTER TABLE reading_access ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON reading_access FROM PUBLIC;
+
+-- Drive 5.2. Os vínculos do acervo não alteram as versões dos cursos.
+CREATE TABLE IF NOT EXISTS drive_collections (
+ id text PRIMARY KEY, name text NOT NULL, name_key text NOT NULL UNIQUE,
+ color text NOT NULL, revision integer NOT NULL DEFAULT 1,
+ archived boolean NOT NULL DEFAULT false, updated timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS drive_modules (
+ collection text NOT NULL REFERENCES drive_collections(id) ON DELETE CASCADE,
+ id text NOT NULL, name text NOT NULL, position integer NOT NULL,
+ PRIMARY KEY (collection,id), UNIQUE (collection,position)
+);
+CREATE TABLE IF NOT EXISTS drive_items (
+ collection text NOT NULL, module text NOT NULL, book text NOT NULL REFERENCES booklets(id),
+ title text NOT NULL, position integer NOT NULL,
+ PRIMARY KEY (collection,book), UNIQUE(collection,module,position),
+ FOREIGN KEY(collection,module) REFERENCES drive_modules(collection,id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS drive_by_book ON drive_items(book);
+ALTER TABLE drive_collections ENABLE ROW LEVEL SECURITY;
+ALTER TABLE drive_modules ENABLE ROW LEVEL SECURITY;
+ALTER TABLE drive_items ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON drive_collections, drive_modules, drive_items FROM PUBLIC;

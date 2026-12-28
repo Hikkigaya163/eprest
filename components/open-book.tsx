@@ -4,7 +4,13 @@ import { BookOpen, ExternalLink, Eye } from "lucide-react";
 import type { ReadingTarget } from "@/lib/books/format";
 import { readPost, ReadingError } from "@/lib/books/client";
 
-export function OpenBook({ target }: { target: ReadingTarget }) {
+export function OpenBook({
+  target,
+  compact = false,
+}: {
+  target: ReadingTarget;
+  compact?: boolean;
+}) {
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const clean = useRef<() => void>(() => {});
@@ -82,13 +88,19 @@ export function OpenBook({ target }: { target: ReadingTarget }) {
       {preview ? (
         <button
           type="button"
-          className="link row"
+          className={compact ? "d-tool" : "link row"}
+          aria-label="Prévia da apostila"
+          title="Prévia da apostila"
           onClick={launch}
           disabled={busy}
         >
           <Eye size={17} />
-          Prévia da apostila
-          <ExternalLink size={15} />
+          {!compact && (
+            <>
+              Prévia da apostila
+              <ExternalLink size={15} />
+            </>
+          )}
         </button>
       ) : (
         <>

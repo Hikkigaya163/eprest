@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title EPREST 5.1 - Portal local
+title EPREST 5.2 - Portal local
 echo.
 echo   EPREST - Escola da Prevencao
 echo   Portal local para testes
@@ -19,11 +19,11 @@ if errorlevel 1 goto falha
 :preparar
 set "NEXT_TELEMETRY_DISABLED=1"
 set "PORT=3000"
-if exist ".next\BUILD_ID" if exist ".next\eprest-local-5.1" goto iniciar
-echo Preparando o portal 5.1 para a primeira abertura. Aguarde.
+if exist ".next\BUILD_ID" if exist ".next\eprest-local-5.2" goto iniciar
+echo Preparando o portal 5.2 para a primeira abertura. Aguarde.
 call npm.cmd run build
 if errorlevel 1 goto falha
-> ".next\eprest-local-5.1" echo 5.1
+> ".next\eprest-local-5.2" echo 5.2
 :iniciar
 echo.
 echo Abra http://127.0.0.1:3000 quando o servidor indicar Ready.

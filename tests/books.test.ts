@@ -164,13 +164,17 @@ test("Leitor de apostilas em base temporária", async (t) => {
       assert.equal(
         (
           await q(
-            "select sum(jsonb_array_length(chapters))::int as total from booklets",
+            "select sum(jsonb_array_length(chapters))::int as total from booklets where id=any($1::text[])",
+            [e.course.lessons.map((l) => l.book)],
           )
         )[0].total,
         8,
       );
       const options = (await view(["admin", "cursos", e.cid], admin.u)).books!;
       assert.equal(options.length, 4);
+      assert.ok(
+        e.course.lessons.every((l) => options.some((b) => b.id === l.book)),
+      );
       for (const path of [
         [],
         ["portal"],

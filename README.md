@@ -2,11 +2,16 @@
 
 Portal local em português com catálogo, sala de aula e gestão. A demonstração funciona sem Docker, sem conta de nuvem e sem chaves de API. A primeira instalação baixa as dependências do npm. As imagens, fontes, o vídeo curto, as legendas e o PDF de teste estão no projeto ou nas dependências.
 
-## Versão 5.1 • Apostilas em nova aba
+## Versão 5.2 • Drive de apostilas
 
-**Instalação sem apostilas.** O editor começa sem material de leitura cadastrado. A escola mantém os materiais no banco do portal, fora do Git, dos pacotes de instalação e da imagem Docker. A atualização preserva as edições já cadastradas no banco.
+**Instalação sem apostilas.** O Drive começa vazio. A escola mantém os materiais no banco do portal, fora do Git, dos pacotes de instalação e da imagem Docker. A atualização preserva as edições já cadastradas no banco.
 
-**Para cadastrar as apostilas**, abra **Administração → Cursos → Editar → 2. Conteúdo**. Importe os arquivos de leitura gerados pelo Modelo EPREST. Abra a prévia antes de salvar. A instalação privada só publica cursos por ação da equipe.
+Entre como **Owner** ou **Admin** em **Administração → Drive**. O Drive é o acervo privado da escola dentro do EPREST. Funciona com o banco do portal, sem conta de armazenamento externa.
+
+1. Clique em **Nova coleção**, dê um nome à pasta e escolha uma cor.
+2. Use **Novo módulo** para criar a divisão que quiser. Em cada módulo, clique em **+ Apostilas** para selecionar várias apostilas existentes ou importar novos arquivos HTML. Para aproveitar a organização original, use **Adicionar apostilas → Organizar pelos módulos do HTML**.
+3. Ordene módulos e apostilas com as setas. O lápis da apostila permite mudar o título da aula ou movê-la para outro módulo. As mudanças são salvas no Drive a cada operação.
+4. Clique em **Criar curso** dentro da coleção ou, no editor, use **2. Conteúdo → Selecionar coleção → Adicionar coleção**. Revise as aulas e clique em **Salvar rascunho**. Publicar é uma ação separada. Mudanças posteriores no Drive preservam os rascunhos e cursos já criados.
 
 O botão **Abrir apostila** abre a leitura em HTML em outra aba. Cada abertura usa uma autorização de uso único ligada à sessão e à matrícula. Um favorito, uma URL compartilhada ou uma recarga não recuperam a leitura. Volte à aula e use o botão de novo para retomar a posição salva. Ao sair da conta, o portal encerra as leituras abertas no mesmo navegador.
 
@@ -16,7 +21,7 @@ Mantenha o código, o banco e os backups privados. O leitor recebe o conteúdo p
 
 ## Windows e VPS com Docker
 
-**Primeiro teste** — Extraia em uma pasta nova. Para aproveitar os dados da v5, v4 ou v3, leia a seção de atualização antes de iniciar. Para explorar sem dados antigos, abra **INICIAR-WINDOWS.cmd** e acesse [a entrada local](http://127.0.0.1:3000/entrar). Use **Owner Carlos → Contas e cargos**. Escolha um novo cargo para João, confirme e recarregue. Para desfazer todas as alterações nos perfis de exemplo, clique em **Restaurar cargos de teste** como Carlos. Sua própria função fica protegida.
+**Primeiro teste** — Extraia em uma pasta nova. Para aproveitar os dados da v5.1, v5, v4 ou v3, leia a seção de atualização antes de iniciar. Para explorar sem dados antigos, abra **INICIAR-WINDOWS.cmd** e acesse [a entrada local](http://127.0.0.1:3000/entrar). Use **Owner Carlos → Contas e cargos**. Escolha um novo cargo para João, confirme e recarregue. Para desfazer todas as alterações nos perfis de exemplo, clique em **Restaurar cargos de teste** como Carlos. Sua própria função fica protegida.
 
 **Depois do teste** — Comece a VPS a partir de uma extração limpa. Consulte [Docker na VPS](docs/VPS-DOCKER.md) e [revisão dos 33 itens de segurança e privacidade](docs/SEGURANCA.md). O painel **Owner → Publicação** mostra o que falta conferir. A base da VPS começa sem contas de exemplo, cursos ou matrículas. Suba os cursos definitivos no ambiente privado da VPS. Não há importador automático de dados locais para o PostgreSQL do servidor.
 
@@ -28,7 +33,7 @@ Mantenha o código, o banco e os backups privados. O leitor recebe o conteúdo p
 
 ## Atualização de uma instalação anterior
 
-**Da v5 para a v5.1**, siga os passos abaixo antes da primeira inicialização. A atualização mantém os vínculos, as versões e as posições salvas. Materiais próprios já convertidos usam os dados que a v5 guardou. Para incluir nos seus materiais os novos destaques e subtítulos, importe novamente o HTML da escola em uma nova edição.
+**Da v5.1 ou v5 para a v5.2**, siga os passos abaixo antes da primeira inicialização. Apostilas importadas anteriormente aparecem em **Drive → Apostilas** e podem ser adicionadas às coleções. A atualização mantém os vínculos, as versões e as posições salvas. Materiais próprios já convertidos usam os dados que a v5 guardou. Para incluir nos seus materiais os novos destaques e subtítulos, importe novamente o HTML da escola em uma nova edição.
 
 Todos os cursos são gratuitos. A marca e o texto usam Montserrat, instalada com o projeto. O botão de lua ou sol muda a aparência do site inteiro e guarda a escolha neste navegador.
 
@@ -78,7 +83,7 @@ No cabeçalho, selecione **Área do aluno**. Em **Testar a versão local**, cliq
 
 **Exemplo de fluxo completo** — Abra o curso Rotinas de inspeção como aluno e solicite acesso. Em outra janela, abra Admin, Matrículas e libere o pedido. Atualize a janela do aluno. O curso deve abrir. Para consultar uma solicitação de certificado, use Comunicação de riscos em Portal, Certificados.
 
-A demonstração traz nove ofertas ilustrativas. Os temas, cargas horárias e nomes das pessoas de teste são dados de demonstração. As imagens de capa são ilustrativas. A marca gráfica é uma proposta para a reformulação. Não há aulas reais importadas do Drive. O vídeo de 24 segundos é uma apresentação visual, sem narração.
+A demonstração traz nove ofertas ilustrativas. Os temas, cargas horárias e nomes das pessoas de teste são dados de demonstração. As imagens de capa são ilustrativas. A marca gráfica é uma proposta para a reformulação. Não há aulas reais importadas do Google Drive. O vídeo de 24 segundos é uma apresentação visual, sem narração.
 
 ## Provas e correção
 

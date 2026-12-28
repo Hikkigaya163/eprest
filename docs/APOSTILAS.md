@@ -1,4 +1,34 @@
-# Apostilas no portal EPREST v5.1
+# Apostilas no portal EPREST v5.2
+
+O Drive começa vazio. As coleções e edições ficam no banco da instalação. Mantenha os arquivos de origem e as cópias de segurança fora do repositório.
+
+## Organizar o Drive
+
+Somente **Owner** e **Admin** acessam **Administração → Drive**. O acervo é compartilhado entre os gestores da mesma instalação.
+
+| Área | Como usar |
+| --- | --- |
+| Coleções | Abra uma pasta ou clique em **Nova coleção**. Pesquise pelo nome da coleção, de um módulo ou de uma aula. Alterne entre grade e lista. |
+| Apostilas | Consulte o acervo inteiro, inclusive os arquivos sem coleção. O olho abre a prévia protegida. O ícone de pasta permite vincular a edição a outra coleção. |
+| Arquivadas | Restaure coleções que saíram do seletor de cursos. O arquivamento preserva as edições, os cursos e as matrículas. |
+
+### Criar e editar uma coleção
+
+1. Dê um nome exclusivo à coleção, escolha uma cor e clique em **Criar coleção**. Os três pontos no cartão permitem editar a pasta ou arquivá-la.
+2. Use **Novo módulo**, digite o nome e salve. É possível começar com módulos vazios. Use nomes distintos dentro da mesma coleção.
+3. Em **+ Apostilas**, marque uma ou várias edições do acervo, ou arraste os HTMLs da escola. A seleção se mantém ao mudar a busca. Confira o **Módulo de destino** e clique em **Adicionar**. Cada apostila vira uma aula.
+4. Para criar módulos automaticamente, use **Adicionar apostilas** no topo da coleção e selecione **Organizar pelos módulos do HTML**. O portal aproveita o módulo da edição e ordena o lote pelo número da apostila. No botão **Importar apostilas** da tela inicial, escolha uma coleção ou mantenha os arquivos apenas no acervo.
+5. Use as setas para ordenar. O lápis ao lado da apostila permite mudar o título da aula e o módulo de destino. O título do HTML original continua na capa. O lápis do módulo renomeia a seção.
+6. O **X** desvincula uma apostila da coleção. A lixeira remove o módulo e seus vínculos após confirmação. Os arquivos permanecem em **Apostilas**. A mesma edição pode pertencer a várias coleções e só aparece uma vez em cada uma.
+
+A organização fica salva após cada operação bem-sucedida. Se outro gestor editar a mesma coleção, a tela desatualizada recebe um aviso. Recarregue antes de continuar. O Drive preserva até 240 apostilas por coleção, de acordo com o limite de aulas do curso.
+
+### Usar a coleção num curso
+
+- Na pasta, **Criar curso** abre um curso novo com o título da coleção e a sequência das aulas. Preencha os demais dados e salve.
+- Em **Cursos → Novo curso** ou **Editar**, abra **2. Conteúdo → Selecionar coleção**. Confira a sequência e clique em **Adicionar coleção**. O editor acrescenta apenas as edições que ainda não estão nas aulas. Módulos vazios ficam no Drive.
+- Para criar uma coleção sem fechar o editor, use **Abrir Drive**. Na volta, abra o seletor ou use **Atualizar lista**.
+- A estrutura é copiada para o editor. Mudar o Drive depois mantém os cursos como estavam. Para alterar um curso existente, edite o rascunho e revise antes de publicar uma nova versão. As matrículas anteriores conservam a versão original.
 
 ## Testar a leitura do aluno
 
@@ -15,6 +45,7 @@ O Admin e o Owner usam **Administração → Cursos → Novo curso** ou **Editar
 
 | Objetivo | Ação |
 | --- | --- |
+| Usar uma coleção | Entre em **Selecionar coleção**, abra a pasta e confirme em **Adicionar coleção**. |
 | Importar materiais novos | Clique em **Importar apostilas** e selecione uma ou mais páginas de leitura em HTML. O sistema cria uma aula por arquivo e agrupa por módulo e número da apostila. |
 | Usar uma aula existente | Abra a aula. Em **Apostila da aula**, escolha a edição disponível ou clique em **Importar HTML**. Cada aula tem um campo para apostila. |
 | Verificar o resultado | Clique em **Prévia da apostila** para abrir a leitura em outra aba com a marca de prévia. Confira a sequência, avisos, imagens, tabelas, referências e créditos. |
@@ -26,7 +57,7 @@ Escolha **Salvar rascunho** para manter a organização das aulas. As conversõe
 
 Na instalação privada, o catálogo começa vazio. Preencha a duração real, as condições de acesso, o programa e os requisitos de avaliação. Em **4. Regras**, escolha o acesso com aprovação se a escola precisar verificar cada matrícula. Confira o conteúdo em **5. Revisão** antes de publicar.
 
-**Atenção aos anexos.** O campo de PDF da v4 continua oferecendo download a alunos autorizados. Deixe esse campo vazio quando a apostila for de leitura exclusiva. Nenhum dos oito materiais incluídos está vinculado como PDF. Revise também os links externos escolhidos pela equipe.
+**Atenção aos anexos.** O campo de PDF da v4 continua oferecendo download a alunos autorizados. Deixe esse campo vazio quando a apostila for de leitura exclusiva. Nenhum dos 25 materiais incluídos está vinculado como PDF. Revise também os links externos escolhidos pela equipe.
 
 ## Como preparar arquivos novos
 

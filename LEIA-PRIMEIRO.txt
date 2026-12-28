@@ -1,4 +1,4 @@
-EPREST 5.1  |  Portal de cursos gratuitos
+EPREST 5.2  |  Portal de cursos gratuitos
 
 O pacote vem sem apostilas. Mantenha os materiais da escola fora do Git.
 
@@ -10,16 +10,25 @@ TESTE NO WINDOWS
 4. Em Área do aluno, use os botões de demonstração. Use só dados fictícios.
 5. Para encerrar o servidor, pressione Ctrl+C no terminal.
 
-APOSTILAS
+DRIVE DE APOSTILAS
+1. Entre como Admin ou Owner e abra Administração > Drive.
+2. Use Nova coleção. Em uma instalação nova o Drive começa vazio.
+3. Crie os módulos. Use + Apostilas para escolher vários itens por módulo.
+   Você também pode enviar HTMLs no modelo da escola. Use as setas para
+   ordenar e o lápis para editar o nome da aula ou mudar de módulo.
+4. Abra Criar curso na coleção ou entre em Cursos > Novo curso >
+   2. Conteúdo > Selecionar coleção. Confira os módulos e clique em
+   Adicionar coleção. Salve o rascunho e revise antes de publicar.
+5. As mudanças no Drive são salvas automaticamente. Alterações posteriores
+   preservam os cursos e as matrículas existentes.
+
+LEITURA DO ALUNO
 Publique um curso de teste com uma apostila e matricule um aluno.
 Entre com essa conta e abra a aula em Meus cursos.
 Clique em Abrir apostila. A leitura em HTML abre em outra aba.
 Teste o sumário, a lupa e o tamanho do texto. Feche e abra pela aula
 para retomar a leitura. Favoritos e recargas não reabrem a apostila.
 Ao sair da conta, confira se a leitura foi encerrada na outra aba.
-Como Admin ou Owner, entre em Cursos > Editar > 2. Conteúdo.
-Use Importar apostilas para enviar HTMLs do Modelo EPREST.
-Confira a prévia, salve o rascunho e revise antes de publicar.
 
 Alunos devem acessar o portal privado. A demonstração tem logins livres.
 A escola mantém o HTML original. O aluno recebe o conteúdo por capítulo.
@@ -33,8 +42,8 @@ confira as permissões e confirme. Saia e entre como João para testar.
 Use Restaurar cargos de teste na conta de Carlos para voltar ao padrão.
 Seu próprio cargo fica protegido. O Admin não pode alterar cargos.
 
-ATUALIZAÇÃO DA V5 OU V4
-Pare o portal anterior e siga o README.md antes de iniciar a v5.1.
+ATUALIZAÇÃO DA V5.1, V5 OU V4
+Pare o portal anterior e siga o README.md antes de iniciar a v5.2.
 Trabalhe numa cópia completa, incluindo a chave oculta. Nunca misture bases.
 
 VPS COM DOCKER

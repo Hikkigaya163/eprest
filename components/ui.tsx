@@ -167,7 +167,10 @@ export function Modal({
       ref={(el) => {
         if (el && !el.open) el.showModal();
       }}
-      onCancel={close}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
       aria-label={title}
     >
       <div className="spread">

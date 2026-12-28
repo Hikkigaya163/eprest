@@ -18,9 +18,9 @@ export async function POST(req: NextRequest) {
       "Selecione um arquivo HTML.",
       415,
     );
-    const book = await parseBook(await readLimited(req, 4 * 1024 * 1024));
+    const data = await parseBook(await readLimited(req, 4 * 1024 * 1024));
     const result = await tx(async (q) => {
-      const list = [await insertBook(q, book)];
+      const list = [await insertBook(q, data)];
       await events(
         q,
         actor,

@@ -291,6 +291,7 @@ export const emptyLesson = (id: string, module = "Módulo 1"): Lesson => ({
   required: true,
 });
 export type View = {
+  collections?: import("./books/drive").Collection[];
   books?: import("./books/format").BookOption[];
   launch?: {
     count: number;

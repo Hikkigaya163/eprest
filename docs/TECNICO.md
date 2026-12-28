@@ -12,6 +12,8 @@
 | `components/admin.tsx` | Painel administrativo, matrículas, editor, prévia, publicações, envios e equipe. |
 | `components/open-book.tsx`, `components/reader.tsx`, `components/article-reader.tsx`, `components/books.tsx` | Leitor, prévia e integração no editor. |
 | `lib/books/`, `app/apostilas/`, `app/leitura/` | Conversão, armazenamento, validação de acesso, busca e renderização das páginas. |
+| `components/drive.tsx`, `components/drive-kit.tsx`, `app/drive.css` | Arquivos, pastas e navegação da equipe. |
+| `lib/books/manage.ts`, `lib/books/drive.ts` | Validação, persistência e montagem das aulas. |
 | `components/ui.tsx`, `app/style.css`, `app/v2.css`, `app/v3.css`, `app/v4.css` | Componentes compartilhados, identidade visual e estilos responsivos. |
 | `components/roles.tsx`, `components/launch.tsx` | Contas, confirmação de função e diagnóstico do Owner. |
 | `lib/guards.ts`, `lib/http.ts`, `proxy.ts` | Segundo fator, limitação de requisições, origem e política de conteúdo. |
@@ -26,7 +28,7 @@
 | `components/identity.tsx`, `lib/people.ts`, `lib/shared.ts` | Cadastro, Google, CPF, gestão de usuários, solicitações e tags. |
 | `components/legal.tsx`, `components/settings.tsx` | Políticas, rodapé, WhatsApp, edição de configurações e central de e-mail. |
 | `lib/vault.ts`, `lib/mail.ts` | Proteção de dados, mensagens e integração com o Resend. |
-| `tests/portal.test.ts`, `tests/services.test.ts`, `tests/release.test.ts`, `tests/books.test.ts` | Cenários automatizados com banco temporário. |
+| `tests/portal.test.ts`, `tests/services.test.ts`, `tests/release.test.ts`, `tests/books.test.ts`, `tests/drive.test.ts` | Cenários automatizados com banco temporário. |
 | `scripts/` | Inicialização local e backup com o servidor parado. |
 
 ## Escolhas de implementação
@@ -49,7 +51,17 @@ A tabela `exam_attempts` vincula matrícula, prova, tentativa sequencial, respos
 
 A v4 reduz as consultas conforme a tela. Listas administrativas como a de matrículas ainda carregam todos os resultados disponíveis. Antes de escalar, paginar resultados e respostas, limitar o conteúdo retornado por tela e medir o desempenho com arquivos e matrículas em volume.
 
-## Leitura na versão 5.1
+## Drive na versão 5.2
+
+O endereço `/admin/drive` usa o controle de acesso da área administrativa. A página de uma coleção está em `/admin/drive/{id}`. A ação `drive` na API exige sessão válida de Admin ou Owner em cada requisição. A consulta retorna títulos e identificadores para gestão. A entrega dos capítulos segue o fluxo de leitura protegido.
+
+As coleções são criadas pela gestão no Drive. O portal usa as tabelas do banco e inicia sem coleções em uma base nova.
+
+As tabelas `drive_collections`, `drive_modules` e `drive_items` armazenam metadados, ordem e referências a `booklets`. Chaves estrangeiras separam os vínculos da edição original. Alterações usam uma transação, verificação de revisão e bloqueio da linha da coleção para evitar sobrescrever o trabalho de outro gestor. O Drive registra operações na auditoria. Arquivar uma coleção oculta a pasta do seletor sem remover as apostilas. Os três conjuntos de dados entram no backup do banco.
+
+Ao criar ou editar um curso, o seletor consulta as coleções ativas e confirma a revisão da escolha antes de gerar as aulas. Os títulos e módulos ficam gravados na estrutura do curso. A edição da apostila é referenciada pelo identificador imutável. A publicação e a leitura continuam independentes da organização posterior do Drive.
+
+## Leitura protegida
 
 A rota POST `/apostilas` aceita somente gestores autenticados. O parse5 interpreta a estrutura em memória. O importador converte os blocos reconhecidos e o Sharp valida e recodifica as imagens embutidas. O processo não executa código do arquivo e não busca imagens externas. A base armazena edições em `booklets`, páginas e texto para busca em `book_pages`, e a posição da matrícula em `reading_places`. Um identificador de conteúdo evita importar repetidamente a mesma edição. As páginas são gravadas na mesma transação da edição. Os dados pedagógicos são legíveis por quem administra o banco.
 
@@ -98,4 +110,4 @@ Siga [VPS com Docker](VPS-DOCKER.md), [segurança e privacidade](SEGURANCA.md) e
 
 ## Limites da entrega
 
-A versão local não contém assinatura digital, emissão automática de certificados, aulas oficiais, importação automatizada do Drive nem hospedagem. Não há verificação de tempo mínimo de exibição ou identidade de participante para capacitação regulamentada. O painel permite registrar manualmente a evidência de avaliação ou prática realizada fora do site. O arquivo de teste automatizado usa o executor de testes do Node. O fluxo no GitHub Actions valida compilação e testes, sem publicar o projeto.
+A versão local não contém assinatura digital, emissão automática de certificados, aulas oficiais, sincronização com o Google Drive nem hospedagem. Não há verificação de tempo mínimo de exibição ou identidade de participante para capacitação regulamentada. O painel permite registrar manualmente a evidência de avaliação ou prática realizada fora do site. O arquivo de teste automatizado usa o executor de testes do Node. O fluxo no GitHub Actions valida compilação e testes, sem publicar o projeto.

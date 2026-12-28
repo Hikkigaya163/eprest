@@ -18,6 +18,13 @@ Use dados fictícios. Registre a versão, data, cenário e observações em cada
 | Enviar dúvida e responder pelo painel | A resposta aparece em Solicitações do aluno correto. | |
 | Tentar editar um curso como aluno | O aluno volta à área permitida. | |
 | Duplicar curso e salvar rascunho | A cópia só aparece no painel até ser publicada. | |
+| Abrir Administração → Drive como Admin e Owner | Os dois perfis podem criar, editar e consultar coleções. | |
+| Abrir o Drive como visitante e aluno | O visitante vai à entrada, o aluno volta ao portal e as consultas à API são negadas. | |
+| Criar uma coleção com dois módulos e três apostilas | O módulo com duas apostilas mantém os dois itens e a ordem escolhida após recarregar. | |
+| Mover uma apostila, renomear o módulo e criar um curso | A organização e o título são copiados para o editor. A publicação exige confirmação. | |
+| Selecionar duas vezes a mesma coleção em Conteúdo | As aulas e os arquivos não se repetem. | |
+| Editar a coleção em duas abas | O salvamento de uma revisão antiga é recusado. | |
+| Arquivar uma coleção e depois restaurá-la | A pasta sai do seletor e volta após restauração. Cursos já criados permanecem intactos. | |
 | Iniciar com uma base nova | Nenhuma apostila vem cadastrada. A gestão consegue importar um material de teste. | |
 | Abrir uma aula com apostila usando uma matrícula de teste e clicar em Abrir apostila | O HTML abre em outra aba. A aula permanece aberta. | |
 | Ir a outro capítulo, aguardar a posição salva e reabrir pela aula | O portal retoma a leitura na mesma matrícula e mantém a aula pendente. | |

@@ -1,3 +1,4 @@
+import { collections } from "./books/manage";
 import { checkDataKey } from "./vault";
 import { config, configView } from "./mail";
 import { identity } from "./people";
@@ -284,7 +285,8 @@ export function publicInfo(c: Course): Course {
 }
 export async function view(path: string[], user: User | null): Promise<View> {
   const { q } = await db();
-  const admin = path[0] === "admin" && !!user && user.role !== "student";
+  const admin =
+    path[0] === "admin" && (user?.role === "owner" || user?.role === "admin");
   const owner = admin && user!.role === "owner";
   const area = path[1] || "cursos";
   let launch: View["launch"];
@@ -435,7 +437,13 @@ export async function view(path: string[], user: User | null): Promise<View> {
         ? await identity(q, user)
         : undefined,
     books:
-      admin && area === "cursos" && path[2] ? await bookOptions(q) : undefined,
+      admin && ((area === "cursos" && path[2]) || area === "drive")
+        ? await bookOptions(q)
+        : undefined,
+    collections:
+      admin && (area === "drive" || (area === "cursos" && path[2] === "novo"))
+        ? await collections(q, area === "drive")
+        : undefined,
     tags,
     path,
     user,

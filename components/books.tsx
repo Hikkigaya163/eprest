@@ -1,23 +1,29 @@
 "use client";
 import { useState, useRef } from "react";
-import { BookOpen, Library, Upload, X } from "lucide-react";
+import {
+  BookOpen,
+  FolderOpen,
+  HardDrive,
+  ExternalLink,
+  Upload,
+  X,
+  ChevronLeft,
+} from "lucide-react";
+import { type BookOption } from "@/lib/books/format";
+import { type Lesson } from "@/lib/model";
 import { OpenBook } from "./open-book";
-import type { BookOption } from "@/lib/books/format";
-import { emptyLesson, type Lesson } from "@/lib/model";
+import { upload, uploadBooks } from "./book-upload";
+import { api, Modal } from "./ui";
+import {
+  type DriveData,
+  type Collection,
+  countBooks,
+  addToModules,
+  appendLessons,
+  caption,
+} from "@/lib/books/drive";
+import { FolderChoice, FolderArt } from "./drive-kit";
 
-async function upload(file: File): Promise<BookOption[]> {
-  if (!/\.html?$/i.test(file.name) || file.size > 4 * 1024 * 1024)
-    throw Error("Selecione um HTML de até 4 MB.");
-  const res = await fetch("/apostilas", {
-    method: "POST",
-    headers: { "x-eprest": "1", "Content-Type": "text/html" },
-    body: file,
-  });
-  const data = await res.json();
-  if (!res.ok)
-    throw Error(data.error || "Não foi possível converter a apostila.");
-  return data;
-}
 interface Props {
   locked: boolean;
   busy: (start: boolean) => void;
@@ -30,86 +36,96 @@ export function BookBatch({
   busy,
   add,
 }: { lessons: Lesson[]; change: (ls: Lesson[]) => void } & Props) {
-  const [notice, setNotice] = useState("");
-  const [error, setError] = useState("");
+  const [notice, setNotice] = useState(""),
+    [error, setError] = useState(""),
+    [picker, setPicker] = useState(false),
+    [folders, setFolders] = useState<Collection[]>([]),
+    [selected, setSelected] = useState<Collection>(),
+    [loading, setLoading] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  async function importAll(files: File[]) {
+  async function run(task: () => Promise<void>) {
+    if (locked || loading) return;
     setError("");
     setNotice("");
     busy(true);
+    setLoading(true);
     try {
-      if (files.length > 24) throw Error("Escolha até 24 apostilas por vez.");
-      const data: BookOption[] = [];
-      for (const [i, f] of files.entries()) {
-        setNotice(
-          "Convertendo " + (i + 1) + " de " + files.length + " · " + f.name,
-        );
-        try {
-          const list = await upload(f);
-          data.push(...list);
-          add(list);
-        } catch (e) {
-          throw Error(
-            f.name +
-              " • " +
-              (e instanceof Error ? e.message : "Falha no envio.") +
-              " Nenhuma aula foi criada neste lote. As importações concluídas estão no seletor de apostilas.",
-          );
-        }
-      }
-      data.sort(
-        (a, b) =>
-          a.group.localeCompare(b.group, "pt-BR", { numeric: true }) ||
-          a.order - b.order,
-      );
-      const used = new Set(lessons.map((l) => l.book));
-      const fresh: Lesson[] = [];
-      for (const b of data) {
-        if (used.has(b.id)) continue;
-        used.add(b.id);
-        fresh.push({
-          ...emptyLesson(crypto.randomUUID(), b.group),
-          book: b.id,
-          title: b.title,
-        });
-      }
-      if (fresh.length + lessons.length > 240)
-        throw Error("O curso pode ter até 240 aulas.");
-      if (fresh.length) change([...lessons, ...fresh]);
-      setNotice(
-        !fresh.length
-          ? "Essas apostilas já estão nas aulas."
-          : (fresh.length === 1
-              ? "1 aula adicionada."
-              : fresh.length + " aulas adicionadas.") +
-              " Confira os módulos e salve o rascunho.",
-      );
+      await task();
     } catch (e) {
-      setNotice("");
       setError(e instanceof Error ? e.message : "Tente novamente.");
     } finally {
       busy(false);
+      setLoading(false);
     }
   }
+  function apply(modules: Collection["modules"]) {
+    const next = appendLessons(lessons, modules);
+    const n = next.length - lessons.length,
+      skipped = modules.reduce((s, m) => s + m.items.length, 0) - n;
+    if (n > 0) change(next);
+    setNotice(
+      !n
+        ? "Todas as apostilas da seleção já estão no curso."
+        : (n === 1 ? "1 aula adicionada." : n + " aulas adicionadas.") +
+            (skipped
+              ? " As apostilas já presentes foram mantidas sem duplicação."
+              : "") +
+            " Confira os módulos e salve o rascunho.",
+    );
+    setPicker(false);
+  }
+  function load() {
+    setSelected(undefined);
+    setFolders([]);
+    setPicker(true);
+    void run(async () => {
+      const data: DriveData = await api("drive", { op: "list" });
+      setFolders(data.collections);
+      add(data.books);
+    });
+  }
+  function choose(c: Collection) {
+    void run(async () => {
+      const { collection }: { collection: Collection } = await api("drive", {
+        op: "select",
+        id: c.id,
+        revision: c.revision,
+      });
+      apply(collection.modules);
+    });
+  }
   return (
-    <section className="bk-admin">
+    <section className="bk-admin d-batch">
       <strong>
-        <Library />
-        Apostilas protegidas
+        <HardDrive />
+        Drive de apostilas
       </strong>
       <p>
-        Crie uma aula por apostila. O portal organiza os módulos e a sequência
-        usando os dados do HTML exportado pelo Modelo EPREST.
+        Adicione a coleção inteira com seus módulos e uma aula por apostila. As
+        aulas existentes serão mantidas.
       </p>
       <div className="row">
+        <button type="button" className="btn" disabled={locked} onClick={load}>
+          <FolderOpen />
+          Selecionar coleção
+        </button>
         <button
-          className="btn"
+          type="button"
+          className="btn line"
           disabled={locked}
           onClick={() => input.current?.click()}
         >
           <Upload />
           Importar apostilas
         </button>
+        <a
+          className="link"
+          href="/admin/drive"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Abrir Drive <ExternalLink size={15} />
+        </a>
       </div>
       <input
         type="file"
@@ -121,17 +137,104 @@ export function BookBatch({
         onChange={(e) => {
           const files = Array.from(e.target.files || []);
           e.target.value = "";
-          if (files.length) void importAll(files);
+          if (files.length)
+            void run(async () =>
+              apply(addToModules([], await uploadBooks(files, setNotice, add))),
+            );
         }}
       />
       <small>
-        Até 24 arquivos de 4 MB cada. Revise o conteúdo antes de publicar.
+        Importação direta de até 24 arquivos HTML de 4 MB cada. O leitor mantém
+        o acesso vinculado à sessão do aluno.
       </small>
       {notice && <p role="status">{notice}</p>}
-      {error && (
+      {error && !picker && (
         <p role="alert" className="notice error">
           {error}
         </p>
+      )}
+      {picker && (
+        <Modal
+          title="Selecionar coleção"
+          close={() => {
+            if (!loading) {
+              setPicker(false);
+              setError("");
+            }
+          }}
+        >
+          <div className="d-form">
+            {loading ? (
+              <p role="status">Consultando o Drive…</p>
+            ) : selected ? (
+              <>
+                <button className="link" onClick={load}>
+                  <ChevronLeft size={16} />
+                  Todas as coleções
+                </button>
+                <div className="d-label">
+                  <FolderArt color={selected.color} />
+                  <div>
+                    <strong>{selected.name}</strong>
+                    <small>{caption(selected)}</small>
+                  </div>
+                </div>
+                <div className="d-scroll">
+                  {selected.modules.map((m) => (
+                    <section className="d-summary" key={m.id}>
+                      <strong>{m.name}</strong>
+                      {m.items.length ? (
+                        m.items.map((i) => (
+                          <p key={i.book}>
+                            {i.title}
+                            {lessons.some((l) => l.book === i.book) && (
+                              <small> · Já no curso</small>
+                            )}
+                          </p>
+                        ))
+                      ) : (
+                        <small> Módulo vazio</small>
+                      )}
+                    </section>
+                  ))}
+                </div>
+                <small>
+                  Somente módulos com apostilas geram aulas. Alterações futuras
+                  no Drive não afetam esta cópia.
+                </small>
+                <button
+                  className="btn"
+                  disabled={!countBooks(selected)}
+                  onClick={() => choose(selected)}
+                >
+                  Adicionar coleção
+                </button>
+              </>
+            ) : (
+              <>
+                <FolderChoice options={folders} select={setSelected} />
+                <div className="spread">
+                  <a
+                    href="/admin/drive"
+                    className="link"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Abrir Drive <ExternalLink size={14} />
+                  </a>
+                  <button type="button" className="link" onClick={load}>
+                    Atualizar lista
+                  </button>
+                </div>
+              </>
+            )}
+            {error && (
+              <p role="alert" className="notice error">
+                {error}
+              </p>
+            )}
+          </div>
+        </Modal>
       )}
     </section>
   );

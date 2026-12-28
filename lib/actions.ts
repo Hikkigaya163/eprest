@@ -1,3 +1,4 @@
+import { driveAction } from "./books/manage";
 import { deliver, notify, alertTeam, mailAction } from "./mail";
 import {
   googleAction,
@@ -371,6 +372,10 @@ export async function perform(
     throw new Issue("Sem permissão.", 403);
   }
   ensure(user.role === "owner" || user.role === "admin");
+  if (a === "drive") {
+    await throttle("drive:" + user.id, 120);
+    return tx((q) => driveAction(q, user, b));
+  }
   if (a === "gradeExam") {
     const r = await tx((q) => examAction(q, user, b, true));
     const [p] = await q(
