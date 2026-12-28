@@ -15,6 +15,14 @@ export async function sample(q: Q, id: string, group: string, order: number) {
     title: "Teste " + id,
     group,
     order,
+    presentation: {
+      course: "Laboratório",
+      accent: "",
+      subtitle: "Prévia de teste",
+      duration: "",
+      sequence: "",
+      strong: [["Sequência"], []],
+    },
     chapters: [
       {
         name: "Início",

@@ -2,19 +2,21 @@
 
 Portal local em português com catálogo, sala de aula e gestão. A demonstração funciona sem Docker, sem conta de nuvem e sem chaves de API. A primeira instalação baixa as dependências do npm. As imagens, fontes, o vídeo curto, as legendas e o PDF de teste estão no projeto ou nas dependências.
 
-## Versão 5.0 • Apostilas integradas
+## Versão 5.1 • Apostilas em nova aba
 
 **Instalação sem apostilas.** O editor começa sem material de leitura cadastrado. A escola mantém os materiais no banco do portal, fora do Git, dos pacotes de instalação e da imagem Docker. A atualização preserva as edições já cadastradas no banco.
 
 **Para cadastrar as apostilas**, abra **Administração → Cursos → Editar → 2. Conteúdo**. Importe os arquivos de leitura gerados pelo Modelo EPREST. Abra a prévia antes de salvar. A instalação privada só publica cursos por ação da equipe.
 
-O leitor recebe imagens de páginas com marca da matrícula, sem enviar o HTML original ao aluno. Mantenha o projeto em repositório privado. Capturas de tela e cópias das imagens continuam possíveis. Um PDF adicionado em campo separado continua disponível para download.
+O botão **Abrir apostila** abre a leitura em HTML em outra aba. Cada abertura usa uma autorização de uso único ligada à sessão e à matrícula. Um favorito, uma URL compartilhada ou uma recarga não recuperam a leitura. Volte à aula e use o botão de novo para retomar a posição salva. Ao sair da conta, o portal encerra as leituras abertas no mesmo navegador.
+
+Mantenha o código, o banco e os backups privados. O leitor recebe o conteúdo por capítulo. O arquivo HTML original não fica disponível no portal. Um aluno autorizado ainda consegue copiar texto e imagens exibidos ou capturar a tela. Um PDF anexado à parte permite download.
 
 [Guia de apostilas, proteção e limites](docs/APOSTILAS.md)
 
 ## Windows e VPS com Docker
 
-**Primeiro teste** — Extraia em uma pasta nova. Para aproveitar a v4 ou a v3, leia a seção de atualização antes de iniciar. Para explorar sem dados antigos, abra **INICIAR-WINDOWS.cmd** e acesse [a entrada local](http://127.0.0.1:3000/entrar). Use **Owner Carlos → Contas e cargos**. Escolha um novo cargo para João, confirme e recarregue. Para desfazer todas as alterações nos perfis de exemplo, clique em **Restaurar cargos de teste** como Carlos. Sua própria função fica protegida.
+**Primeiro teste** — Extraia em uma pasta nova. Para aproveitar os dados da v5, v4 ou v3, leia a seção de atualização antes de iniciar. Para explorar sem dados antigos, abra **INICIAR-WINDOWS.cmd** e acesse [a entrada local](http://127.0.0.1:3000/entrar). Use **Owner Carlos → Contas e cargos**. Escolha um novo cargo para João, confirme e recarregue. Para desfazer todas as alterações nos perfis de exemplo, clique em **Restaurar cargos de teste** como Carlos. Sua própria função fica protegida.
 
 **Depois do teste** — Comece a VPS a partir de uma extração limpa. Consulte [Docker na VPS](docs/VPS-DOCKER.md) e [revisão dos 33 itens de segurança e privacidade](docs/SEGURANCA.md). O painel **Owner → Publicação** mostra o que falta conferir. A base da VPS começa sem contas de exemplo, cursos ou matrículas. Suba os cursos definitivos no ambiente privado da VPS. Não há importador automático de dados locais para o PostgreSQL do servidor.
 
@@ -25,6 +27,8 @@ O leitor recebe imagens de páginas com marca da matrícula, sem enviar o HTML o
 **Para configurar a escola**, entre como **Owner → Configurações**. Atualize o rodapé, os dados da escola e o número do WhatsApp. Em **E-mails**, faça um teste de envio e consulte a entrada simulada. Em **Tags**, crie uma opção e depois abra **Cursos → Novo curso** para selecionar a tag e enviar uma capa.
 
 ## Atualização de uma instalação anterior
+
+**Da v5 para a v5.1**, siga os passos abaixo antes da primeira inicialização. A atualização mantém os vínculos, as versões e as posições salvas. Materiais próprios já convertidos usam os dados que a v5 guardou. Para incluir nos seus materiais os novos destaques e subtítulos, importe novamente o HTML da escola em uma nova edição.
 
 Todos os cursos são gratuitos. A marca e o texto usam Montserrat, instalada com o projeto. O botão de lua ou sol muda a aparência do site inteiro e guarda a escolha neste navegador.
 
@@ -42,7 +46,7 @@ Esses passos se aplicam ao banco local padrão. Se você configurou um PostgreSQ
 
 1. Instale o [Node.js 24](https://nodejs.org/) com npm. Verifique com `node -v`. O projeto aceita Node.js a partir de 22.14.
 2. Extraia todo o ZIP em uma pasta local com permissão de escrita, de preferência em um caminho curto, como `C:\Projetos\eprest`. Evite pastas sincronizadas enquanto o banco estiver aberto.
-3. Abra **INICIAR-WINDOWS.cmd**. Na primeira vez, aguarde a instalação. Mantenha a janela aberta durante o uso.
+3. Abra **INICIAR-WINDOWS.cmd**. Na primeira vez, aguarde a instalação e a compilação. As próximas aberturas reutilizam a versão compilada. Mantenha a janela aberta durante o uso.
 4. Acesse [http://127.0.0.1:3000](http://127.0.0.1:3000). O primeiro carregamento cria o banco e pode levar alguns segundos.
 5. Para parar, volte à janela e pressione **Ctrl+C**.
 
@@ -52,10 +56,13 @@ Abra um terminal na pasta que contém `package.json`. Funciona no Windows, Linux
 
 ```sh
 npm ci
-npm run dev
+npm run build
+npm start
 ```
 
-No PowerShell, se a política de scripts bloquear o npm, use `npm.cmd ci` e `npm.cmd run dev`. Se a porta 3000 estiver ocupada, use `npm run dev -- --port 3001` e abra o endereço indicado pelo terminal. Mantenha uma única instância usando a pasta de dados.
+No PowerShell, use `npm.cmd` se a política de scripts bloquear o comando `npm`. Depois de compilar, basta `npm start` para abrir novamente. Se a porta 3000 estiver ocupada, defina `$env:PORT = "3001"` no PowerShell antes de iniciar. Mantenha uma única instância usando a pasta de dados.
+
+Para desenvolver, use `npm run dev`. A recompilação automática pode atualizar as abas e encerrar uma leitura aberta. Para testar o acesso das apostilas, use o modo compilado acima. Após alterações ao código, pare o servidor e rode `npm run build` novamente.
 
 ## O que testar primeiro
 

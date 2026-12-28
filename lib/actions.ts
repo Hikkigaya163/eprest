@@ -393,6 +393,8 @@ export async function perform(
           "update enrollments set status=$1,reason=$2,updated=now() where id=$3",
           [status, reason, e.id],
         );
+        if (status !== "active")
+          await q("delete from reading_access where enrollment=$1", [e.id]);
         await events(
           q,
           user,

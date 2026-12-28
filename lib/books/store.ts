@@ -11,13 +11,16 @@ export async function options(q: Q) {
       " from booklets order by created desc,group_name,seq,title",
   );
 }
-// Esta operação ocorre na mesma transação das respectivas páginas.
-export async function insertBook(q: Q, book: Book) {
-  const fingerprint = createHash("sha256")
+function edition(book: Book) {
+  return createHash("sha256")
     .update(JSON.stringify({ ...book, group: book.group.split(" · ")[0] }))
     .digest("hex");
+}
+// Esta operação ocorre na mesma transação das respectivas páginas.
+export async function insertBook(q: Q, book: Book) {
+  const fingerprint = edition(book);
   const [created] = await q<BookOption>(
-    "insert into booklets (id,fingerprint,title,group_name,seq,chapters,page_count) values($1,$2,$3,$4,$5,$6,$7) on conflict(fingerprint) do nothing returning " +
+    "insert into booklets (id,fingerprint,title,group_name,seq,chapters,page_count,presentation) values($1,$2,$3,$4,$5,$6,$7,$8) on conflict(fingerprint) do nothing returning " +
       fields,
     [
       randomUUID(),
@@ -27,6 +30,7 @@ export async function insertBook(q: Q, book: Book) {
       book.order,
       JSON.stringify(book.chapters),
       book.pages.length,
+      JSON.stringify(book.presentation ?? null),
     ],
   );
   if (!created) {

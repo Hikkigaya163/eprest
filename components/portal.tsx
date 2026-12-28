@@ -1,5 +1,5 @@
 "use client";
-import { BookReader } from "./reader";
+import { OpenBook } from "./open-book";
 import { Certificates, CertificateLink } from "./identity";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -348,10 +348,7 @@ function LessonView({ e, l }: { e: Enroll; l: Lesson }) {
           )}
           {l.body && <p className="textbody">{l.body}</p>}
           {l.book && (
-            <BookReader
-              key={l.id}
-              target={{ enrollment: e.id, lesson: l.id }}
-            />
+            <OpenBook key={l.id} target={{ enrollment: e.id, lesson: l.id }} />
           )}
           {l.pdf && (
             <a

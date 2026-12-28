@@ -10,7 +10,7 @@
 | `components/exams.tsx`, `lib/exams.ts` | Editor de questões, realização, avaliação, cálculo da média e registro das tentativas. |
 | `components/portal.tsx` | Painel do aluno, sala de aula, sincronização, histórico e solicitações. |
 | `components/admin.tsx` | Painel administrativo, matrículas, editor, prévia, publicações, envios e equipe. |
-| `components/reader.tsx`, `components/books.tsx`, `app/v5.css` | Leitor, prévia e integração no editor. |
+| `components/open-book.tsx`, `components/reader.tsx`, `components/article-reader.tsx`, `components/books.tsx` | Leitor, prévia e integração no editor. |
 | `lib/books/`, `app/apostilas/`, `app/leitura/` | Conversão, armazenamento, validação de acesso, busca e renderização das páginas. |
 | `components/ui.tsx`, `app/style.css`, `app/v2.css`, `app/v3.css`, `app/v4.css` | Componentes compartilhados, identidade visual e estilos responsivos. |
 | `components/roles.tsx`, `components/launch.tsx` | Contas, confirmação de função e diagnóstico do Owner. |
@@ -49,13 +49,19 @@ A tabela `exam_attempts` vincula matrícula, prova, tentativa sequencial, respos
 
 A v4 reduz as consultas conforme a tela. Listas administrativas como a de matrículas ainda carregam todos os resultados disponíveis. Antes de escalar, paginar resultados e respostas, limitar o conteúdo retornado por tela e medir o desempenho com arquivos e matrículas em volume.
 
-## Leitura na versão 5
+## Leitura na versão 5.1
 
 A rota POST `/apostilas` aceita somente gestores autenticados. O parse5 interpreta a estrutura em memória. O importador converte os blocos reconhecidos e o Sharp valida e recodifica as imagens embutidas. O processo não executa código do arquivo e não busca imagens externas. A base armazena edições em `booklets`, páginas e texto para busca em `book_pages`, e a posição da matrícula em `reading_places`. Um identificador de conteúdo evita importar repetidamente a mesma edição. As páginas são gravadas na mesma transação da edição. Os dados pedagógicos são legíveis por quem administra o banco.
 
-O campo opcional `book` de uma aula guarda a edição. A página pública omite o campo. A sala do aluno recebe apenas um indicador de disponibilidade. Para cada POST em `/leitura`, o servidor verifica a origem e a sessão, cruza o usuário com a matrícula ativa, a versão e a aula, e resolve o material. A prévia exclusiva de gestão não atualiza a posição. A rotina desenha a marca e o conteúdo com `@napi-rs/canvas` e as fontes locais em `lib/fontes`. As fontes são instâncias da Montserrat em pesos 450 e 700, derivadas de @fontsource-variable/montserrat, sob a licença incluída. Mantenha as dependências opcionais de plataforma do npm para o Canvas e o Sharp.
+O campo opcional `book` da aula identifica uma edição. A página pública omite o campo. A sala do aluno recebe apenas o indicador de disponibilidade. A nova coluna `booklets.presentation` guarda os dados de apresentação. Edições antigas sem cabeçalho continuam usando os dados disponíveis no banco.
 
-Os limites atuais por conta são 100 pedidos do leitor, 45 páginas e 30 buscas por minuto. O importador aceita 30 operações em cinco minutos por gestor. A resposta de página usa WebP com cache privado desabilitado. A busca devolve números de página e o sumário inclui títulos e referências externas. A marca usa os oito primeiros caracteres da matrícula. É um indício para conferência, sujeito a coincidências. Monitore o custo de renderização e o volume de tráfego antes de abrir turmas grandes.
+1. O botão abre `/apostila` sem parâmetros. Sem sessão, a página redireciona para `/entrar`. O documento inicial não contém a apostila.
+2. As abas conferem a janela e a origem exata nos eventos de `postMessage`. A aula pede `preparar` por POST em `/leitura`. O servidor resolve a edição pela versão da matrícula ativa. A prévia exige Admin ou Owner.
+3. A aula transmite o código exclusivamente à nova janela. O leitor usa `iniciar` para trocá-lo por uma autorização, em transação, até 30 segundos após a emissão. A nova autorização fica na memória da aba e exige o cookie da mesma sessão. Os dois segredos são aleatórios. A tabela `reading_access` armazena somente seus resumos, em sequência. A exclusão da sessão remove os registros por cascata.
+4. O servidor confere a origem, a sessão e os direitos sobre a edição em cada consulta. A abertura entrega metadados, capa e sumário. A ação `capitulo` entrega os blocos de um capítulo. `buscar` retorna índices de trechos. `posicao` registra o trecho sincronizado para a matrícula, exceto na prévia. `verificar` confere o acesso a cada 10 segundos de visibilidade e ao retornar à aba. `fechar` libera a autorização.
+5. A aba oculta esconde o conteúdo até a revalidação. O navegador recebe um aviso de encerramento de sessão entre abas pelo BroadcastChannel ou por evento de armazenamento local, sem dados da conta. Os controles de impressão, o isolamento do componente e os atalhos limitam cópias casuais. O conteúdo de um capítulo recebido pode ser gravado pelo aluno.
+
+A API de leitura aceita até 150 pedidos por conta a cada minuto, incluindo até 25 aberturas, 45 capítulos e 30 buscas. O importador aceita 30 operações em cinco minutos por gestor. Mantenha as dependências opcionais de plataforma do Sharp. A marca visual usa os oito primeiros caracteres da matrícula e está sujeita a coincidências.
 
 Os materiais ficam fora do repositório e das imagens Docker. Guarde os originais em um local privado e importe o conteúdo pelo portal. Os testes geram dados fictícios em uma base temporária.
 

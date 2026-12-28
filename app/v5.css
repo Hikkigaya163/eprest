@@ -6,276 +6,6 @@
 .bk-admin {
   min-width: 0;
 }
-.book-reader {
-  position: static;
-  inset: auto;
-  width: 100%;
-  max-width: none;
-  height: auto;
-  max-height: none;
-  margin: 22px auto 12px;
-  padding: 0;
-  border: 1px solid var(--rule);
-  border-radius: 14px;
-  background: var(--card);
-  color: var(--ink);
-  box-shadow: none;
-  overflow: visible;
-  scroll-margin-top: 12px;
-  container-type: inline-size;
-}
-.br-wrap {
-  width: 100%;
-  max-width: 870px;
-  margin: auto;
-  background: var(--card);
-  border-radius: 13px;
-  min-width: 0;
-}
-.book-reader:modal {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100dvh;
-  max-width: none;
-  max-height: none;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  background: var(--soft);
-  border: none;
-  border-radius: 0;
-}
-body:has(.book-reader:modal) {
-  overflow: hidden;
-}
-.book-reader:modal .br-wrap {
-  min-height: 100%;
-  border-radius: 0;
-  box-shadow: 0 0 42px #0b254418;
-}
-.book-reader:modal .br-tools {
-  border-radius: 0;
-}
-.br-top {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-}
-.br-tools,
-.br-row,
-.br-turn,
-.br-tools button,
-.br-turn button,
-.br-state,
-.br-turn form,
-.br-drawer nav button,
-.bk-admin > strong {
-  display: flex;
-  align-items: center;
-}
-.br-tools {
-  gap: 3px;
-  border-radius: 12px 12px 0 0;
-  background: #092746;
-  color: white;
-  padding: 7px 12px;
-}
-.br-space {
-  flex: 1;
-}
-.br-tools button,
-.br-turn button,
-.br-drawer .br-row > button:not(.btn),
-.br-results button {
-  border-radius: 8px;
-  min-height: 38px;
-  min-width: 38px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.875rem;
-  gap: 7px;
-  font-weight: 650;
-}
-.br-tools button {
-  padding: 0 8px;
-}
-.br-tools button:enabled:hover,
-.br-tools button[aria-pressed="true"] {
-  background: #224766;
-  color: #ffcd51;
-}
-.br-tools button:focus-visible {
-  outline-color: #ffd76e;
-}
-.br-tools button.br-percent {
-  font-size: 0.8rem;
-  min-width: 48px;
-  font-variant-numeric: tabular-nums;
-}
-.br-tools svg,
-.br-turn svg,
-.br-row svg {
-  width: 19px;
-  height: 19px;
-}
-.br-bar {
-  height: 4px;
-  background: #244966;
-}
-.br-bar div {
-  height: 100%;
-  background: #ffc129;
-  transition: width 0.2s;
-}
-.br-viewport {
-  width: 100%;
-  overflow-x: auto;
-  overscroll-behavior-inline: contain;
-  background: white;
-}
-.br-viewport canvas {
-  max-width: none;
-  display: block;
-  height: auto;
-  user-select: none;
-  -webkit-touch-callout: none;
-}
-.br-turn,
-.br-row {
-  justify-content: space-between;
-  gap: 10px;
-}
-.br-turn {
-  border-top: 1px solid var(--rule);
-  padding: 13px 16px 6px;
-}
-.br-turn button {
-  padding: 0 12px;
-  color: var(--blue);
-  background: var(--soft);
-}
-.br-turn button:last-child {
-  background: #ffc129;
-  color: #092746;
-}
-.br-turn button:first-child:enabled:hover,
-.br-results button:hover {
-  background: var(--rule);
-}
-.br-turn button:last-child:enabled:hover {
-  background: #ffd164;
-}
-.br-turn form {
-  gap: 8px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.br-turn input,
-.br-drawer input,
-.bk-admin select {
-  background: var(--base);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 8px 10px;
-  min-width: 0;
-}
-.br-turn input {
-  text-align: center;
-  width: 58px;
-  appearance: textfield;
-  font-size: 1rem;
-}
-.br-turn input::-webkit-inner-spin-button,
-.br-turn input::-webkit-outer-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-.br-state {
-  gap: 5px;
-  color: var(--muted);
-  font-size: 0.78rem;
-  justify-content: center;
-  padding: 4px 8px 14px;
-  min-height: 38px;
-}
-.br-sources,
-.br-drawer {
-  padding: 14px 20px;
-  font-size: 0.9rem;
-  border-top: 1px solid var(--rule);
-}
-.br-sources summary {
-  font-weight: 600;
-}
-.br-sources a {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 10px 0 0;
-}
-.br-drawer {
-  position: relative;
-  z-index: 1;
-  background: var(--card);
-  border-bottom: 1px solid var(--rule);
-  box-shadow: 0 8px 10px #1231500e;
-}
-.br-drawer nav,
-.br-results {
-  overflow: auto;
-  max-height: min(45vh, 340px);
-  overscroll-behavior: contain;
-}
-.br-drawer nav button {
-  width: 100%;
-  text-align: left;
-  gap: 10px;
-  border-radius: 7px;
-  padding: 10px 8px;
-  margin: 3px 0;
-}
-.br-drawer nav button b {
-  color: var(--blue);
-}
-.br-drawer nav button span {
-  flex: 1;
-}
-.br-drawer nav button[aria-current],
-.br-drawer nav button:hover,
-.br-results button {
-  background: var(--soft);
-}
-.br-drawer form {
-  margin: 8px 0 4px;
-}
-.br-drawer input {
-  width: 100%;
-  height: 46px;
-  font-size: 1rem;
-}
-.br-results {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.br-results button {
-  padding: 0 8px;
-}
-.br-loading {
-  padding: 38px 20px;
-  min-height: 190px;
-  text-align: center;
-  color: var(--muted);
-  background: var(--soft);
-}
-.br-print {
-  display: none;
-}
 .bk-admin {
   border-radius: 12px;
   background: var(--soft);
@@ -303,9 +33,7 @@ body:has(.book-reader:modal) {
 .bk-admin .link {
   font-size: 0.9rem;
 }
-.bk-admin .book-reader {
-  margin-block: 0;
-}
+
 .bk-tag {
   margin-left: 9px;
   font-size: 0.74rem;
@@ -314,83 +42,138 @@ body:has(.book-reader:modal) {
   color: var(--blue);
   padding: 4px 7px;
 }
-@container (max-width:445px) {
-  .br-tools button span,
-  .br-turn button span {
-    display: none;
-  }
-  .br-tools,
-  .br-turn {
-    padding-inline: 7px;
-    gap: 1px;
-  }
-  .br-tools button {
-    padding: 0 4px;
-    min-width: 33px;
-  }
-  .br-tools button.br-percent {
-    min-width: 42px;
-  }
-  .br-turn button {
-    padding-inline: 8px;
-  }
-  .br-drawer {
-    padding: 10px;
-  }
-  .br-drawer .btn {
-    padding: 0 10px;
+.bk-admin > strong {
+  display: flex;
+  align-items: center;
+}
+.bk-admin select {
+  background: var(--base);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  min-width: 0;
+}
+.open-book {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-block: 24px;
+  padding: 24px;
+  border-radius: 14px;
+  border: 1px solid var(--rule);
+  background: var(--soft);
+}
+.open-book > div:nth-child(2) {
+  flex: 1 1 200px;
+}
+.open-book strong {
+  font-size: 1.05rem;
+}
+.open-book small {
+  display: block;
+  margin-top: 4px;
+}
+.open-book .btn {
+  background: #ffc129;
+  color: #092746;
+}
+.open-book .btn:hover {
+  background: #ffd164;
+  color: #092746;
+}
+.book-emblem {
+  border-radius: 13px;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  color: #ffc129;
+  background: #092746;
+}
+.reading-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: auto;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 25px;
+  background: var(--soft);
+}
+.reading-gate section {
+  max-width: 450px;
+  text-align: center;
+  background: var(--card);
+  border-radius: 18px;
+  border: 1px solid var(--rule);
+  padding: 36px 26px;
+}
+.reading-gate .book-emblem {
+  margin: 0 auto 20px;
+}
+.reading-gate h1 {
+  font-size: 1.5rem;
+}
+.reading-gate .btn {
+  margin-top: 12px;
+}
+.reading-window:has(eprest-leitura:not(:defined))::after {
+  content: "Para ler esta apostila, entre no portal EPREST e abra o material pela aula.";
+  display: block;
+  padding: 3rem;
+  background: var(--card);
+}
+.reading-print {
+  display: none;
+}
+html:has(.reading-window) {
+  scroll-behavior: auto;
+  scroll-padding-top: 0;
+  overflow-x: clip;
+}
+body:has(.reading-window) {
+  background: white;
+}
+@keyframes gate-rotate {
+  to {
+    transform: rotate(360deg);
   }
 }
-@container (max-width:238px) {
-  .br-tools button.br-percent {
-    display: none;
-  }
-  .br-tools {
-    flex-wrap: wrap;
-  }
-  .br-turn input {
-    width: 43px;
-    padding-inline: 2px;
-  }
-  .br-turn button {
-    min-width: 31px;
-    padding: 0;
-  }
+.gate-spin {
+  animation: gate-rotate 1s linear infinite;
 }
 @media (max-width: 640px) {
-  .classroom:has(.with-book) {
-    width: 95%;
-  }
   .reading.with-book {
-    padding: 16px 12px;
+    padding: 16px;
   }
-  .with-book .book-reader {
-    width: calc(100% + 16px);
-    margin-inline: -8px;
-  }
-  .with-book .book-reader:modal {
-    width: 100vw;
-    margin: 0;
-  }
-  .with-book .actions .btn {
+  .with-book .actions .btn,
+  .open-book .btn,
+  .bk-admin .btn {
     width: 100%;
+  }
+  .open-book {
+    padding: 18px;
+    gap: 15px;
   }
   .bk-admin {
     padding: 13px;
   }
   .bk-admin .btn {
-    width: 100%;
     padding-inline: 8px;
   }
 }
 @media print {
-  .book-reader .br-wrap > * {
+  .reading-window,
+  .reading-gate {
     display: none !important;
   }
-  .book-reader .br-wrap > .br-print {
-    display: flex !important;
+  .reading-print {
+    display: flex;
+    gap: 12px;
     align-items: center;
-    gap: 8px;
-    padding: 20px;
+    padding: 36px;
   }
 }

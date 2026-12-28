@@ -357,5 +357,34 @@ export async function parseBook(bytes: Uint8Array): Promise<Book> {
     book.pages.length <= 600 && JSON.stringify(book).length <= 12_000_000,
     "Divida o material em apostilas menores.",
   );
+  const header = all(doc, "h1")[0];
+  const paper = text(all(doc, "span").find((el) => has(el, "paper")));
+  const numberSpan = all(doc, "span").find(
+    (el) =>
+      has(el, "screen") &&
+      /Apostila/i.test(trim(el.childNodes.map(raw).join(""))),
+  );
+  const stats = text(all(doc, "div").find((el) => has(el, "stats")));
+  book.presentation = {
+    subtitle: text(all(doc, "p").find((el) => has(el, "subtitle"))).slice(
+      0,
+      420,
+    ),
+    accent: text(all(header, "em")[0]).slice(0, 150),
+    course: paper.split("/")[1]?.trim().slice(0, 80) || "",
+    sequence: numberSpan
+      ? trim(numberSpan.childNodes.map(raw).join("")).slice(0, 46)
+      : "",
+    duration: stats.match(/\d+\s*min[^|]*/i)?.[0].slice(0, 55) || "",
+    strong: sections.map((s) =>
+      Array.from(
+        new Set(
+          all(s, "strong")
+            .map(text)
+            .filter((t) => t.length > 1 && t.length < 160),
+        ),
+      ).slice(0, 120),
+    ),
+  };
   return book;
 }

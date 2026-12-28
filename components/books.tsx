@@ -1,7 +1,7 @@
 "use client";
 import { useState, useRef } from "react";
-import { BookOpen, Eye, Library, Upload, X } from "lucide-react";
-import { BookReader } from "./reader";
+import { BookOpen, Library, Upload, X } from "lucide-react";
+import { OpenBook } from "./open-book";
 import type { BookOption } from "@/lib/books/format";
 import { emptyLesson, type Lesson } from "@/lib/model";
 
@@ -148,13 +148,11 @@ export function BookField({
   options: BookOption[];
   change: (p: Partial<Lesson>) => void;
 } & Props) {
-  const [preview, setPreview] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const selected = options.find((b) => b.id === lesson.book);
   function choose(b?: BookOption) {
-    setPreview(false);
     setMessage("");
     setError("");
     change({
@@ -222,14 +220,7 @@ export function BookField({
         </button>
         {selected && (
           <>
-            <button
-              className="link row"
-              disabled={locked}
-              onClick={() => setPreview(!preview)}
-            >
-              <Eye size={17} />
-              {preview ? "Fechar prévia" : "Prévia da apostila"}
-            </button>
+            <OpenBook target={{ preview: selected.id }} />
             <button
               className="link row danger"
               disabled={locked}
@@ -244,7 +235,7 @@ export function BookField({
       <small>
         {lesson.pdf && lesson.book
           ? "Atenção. O PDF anexado separadamente pode ser baixado pelo aluno."
-          : "HTML do Modelo EPREST de até 4 MB. O leitor exibe páginas com a marca da matrícula."}
+          : "HTML do Modelo EPREST de até 4 MB. A leitura abre em uma nova aba com acesso vinculado à sessão."}
       </small>
       {error && (
         <p role="alert" className="notice error">
@@ -252,9 +243,6 @@ export function BookField({
         </p>
       )}
       {message && <p role="status">{message}</p>}
-      {preview && lesson.book && (
-        <BookReader key={lesson.book} target={{ preview: lesson.book }} />
-      )}
     </div>
   );
 }

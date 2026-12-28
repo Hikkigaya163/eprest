@@ -20,7 +20,16 @@ export type Chapter = {
   start: number;
   links: { name: string; url: string }[];
 };
+export type Presentation = {
+  course: string;
+  accent: string;
+  subtitle: string;
+  duration: string;
+  sequence: string;
+  strong: string[][];
+};
 export type Book = {
+  presentation?: Presentation;
   title: string;
   group: string;
   order: number;
@@ -34,7 +43,19 @@ export type BookOption = {
   count: number;
   order: number;
 };
+export type ReadingTarget =
+  { enrollment: string; lesson: string } | { preview: string };
+export type ReaderBlockPage = Pick<Page, "chapter" | "blocks" | "source"> & {
+  num: number;
+};
 export type BookInfo = {
+  presentation?: Omit<Presentation, "strong">;
+  cover?: Photo;
+  group: string;
+  course: string;
+  mark: string;
+  preview: boolean;
+  order: number;
   title: string;
   count: number;
   chapters: Chapter[];

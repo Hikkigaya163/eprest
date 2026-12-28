@@ -9,7 +9,7 @@ import { NextRequest } from "next/server";
 import { blank, emptyLesson, checkCourse } from "../lib/model";
 import { parseBook } from "../lib/books/parse";
 import { indexPage } from "../lib/books/format";
-import sharp from "sharp";
+
 const initial = `<!doctype html><html><head><script>window.segredo="INATIVO"</script></head>
 <body><span class="single">Módulo 07</span><span class="paper">Apostila 03</span>
 <h1>Leitura <em>de teste</em></h1><article id="reader">
@@ -62,7 +62,7 @@ test("Leitor de apostilas em base temporária", async (t) => {
     EPREST_LOCAL_ONLY: "1",
     EPREST_DATA: dir,
   });
-  const { db, enrolls, current, view } = await import("../lib/db");
+  const { db, enrolls, current, view, digest } = await import("../lib/db");
   const { perform } = await import("../lib/actions");
   const { POST: read } = await import("../app/leitura/route");
   const { POST: upload } = await import("../app/apostilas/route");
@@ -137,8 +137,22 @@ test("Leitor de apostilas em base temporária", async (t) => {
         site,
       ),
     );
-  const info = { action: "sumario", ...base },
-    page = { action: "pagina", page: 1, ...base };
+  const prepare = { action: "preparar", ...base };
+  const start = (ticket: string) => ({ action: "iniciar", ticket });
+  async function issue(token: string, args: object = prepare) {
+    const r = await post(token, args);
+    assert.equal(r.status, 200);
+    assert.match(r.headers.get("cache-control")!, /no-store/);
+    const data = await r.json();
+    assert.deepEqual(Object.keys(data), ["ticket"]);
+    return data.ticket as string;
+  }
+  async function open(token: string, args: object = prepare) {
+    const ticket = await issue(token, args);
+    const r = await post(token, start(ticket));
+    assert.equal(r.status, 200);
+    return r.json();
+  }
   const send = (token: string, body: string) =>
     upload(request("/apostilas", token, body, "text/html"));
   await t.test(
@@ -182,92 +196,196 @@ test("Leitor de apostilas em base temporária", async (t) => {
     },
   );
   await t.test(
-    "Visitante, outra matrícula, origem externa e prévia indevida ficam bloqueados",
+    "Sem sessão, sem matrícula, outro site, prévia indevida e formato antigo ficam bloqueados",
     async () => {
-      assert.equal((await post("", page)).status, 401);
-      assert.equal((await post(other.token, page)).status, 403);
+      assert.equal((await post("", prepare)).status, 401);
+      assert.equal((await post(other.token, prepare)).status, 403);
       assert.equal(
-        (await post(s.token, page, "https://example.org")).status,
+        (await post(s.token, prepare, "https://example.org")).status,
         403,
       );
       assert.equal(
-        (await post(s.token, { ...page, preview: lesson.book })).status,
+        (await post(s.token, { action: "preparar", preview: lesson.book }))
+          .status,
         403,
       );
       assert.equal(
-        (await post(s.token, { ...page, lesson: "nao-existe" })).status,
+        (await post(s.token, { ...prepare, lesson: "nao-existe" })).status,
         403,
       );
       assert.equal(
-        (await post(s.token, { ...page, book: lesson.book })).status,
+        (await post(s.token, { ...prepare, book: lesson.book })).status,
         400,
       );
-      assert.equal((await post(s.token, { ...page, page: 600 })).status, 404);
-      assert.equal((await post(s.token, { ...page, page: -1 })).status, 400);
+      assert.equal(
+        (await post(s.token, { ...base, action: "pagina", page: 1 })).status,
+        400,
+      );
+      assert.equal(
+        (await post(s.token, { ...base, action: "capitulo", chapter: 1 }))
+          .status,
+        400,
+      );
       assert.equal((await send(s.token, initial)).status, 403);
     },
   );
+  const second = await login("aluno");
   await t.test(
-    "A página é WebP sem cache, inclui marca individual e salva a posição sem concluir a aula",
+    "A autorização de 30 segundos expira e só funciona uma vez na sessão que a solicitou",
     async () => {
-      const res = await post(s.token, { ...page, page: 2 });
-      assert.equal(res.status, 200);
-      assert.equal(res.headers.get("content-type"), "image/webp");
-      assert.match(res.headers.get("cache-control")!, /no-store/);
-      assert.equal(res.headers.get("content-disposition"), "inline");
-      const bytes = Buffer.from(await res.arrayBuffer());
-      assert.equal((await sharp(bytes).metadata()).width, 1440);
-      await other.call("enroll", { id: e.cid });
-      const e2 = (await enrolls(q, other.u.id)).find((x) => x.cid === e.cid)!;
-      const otherRes = await post(other.token, {
-        ...page,
-        enrollment: e2.id,
-        page: 2,
-      });
-      assert.equal(otherRes.status, 200);
-      assert.notDeepEqual(Buffer.from(await otherRes.arrayBuffer()), bytes);
-      const idx = await (await post(s.token, info)).json();
-      assert.equal(idx.last, 2);
-      assert.equal(idx.chapters.length, 2);
-      assert.doesNotMatch(
-        JSON.stringify(idx),
-        /Sequência reservada|data:image|<article/,
+      const first = await issue(s.token);
+      const [row] = await q(
+        "select code_hash, extract(epoch from (expires-now()))::int as seconds from reading_access",
       );
-      const refreshed = (await enrolls(q, s.u.id, e.id))[0];
-      assert.ok(!refreshed.progress[lesson.id]?.done);
-      const hits = await (
-        await post(s.token, {
-          ...base,
-          action: "buscar",
-          search: "sequencia",
-        })
-      ).json();
-      assert.ok(hits.includes(1));
-      assert.ok(hits.every(Number.isInteger));
+      assert.equal(row.code_hash, digest(first));
+      assert.ok(row.seconds > 0 && row.seconds <= 30);
+      await q("update reading_access set expires=now()-interval '1 second'");
+      assert.equal((await post(s.token, start(first))).status, 403);
+      const ticket = await issue(s.token);
+      assert.equal((await post(second.token, start(ticket))).status, 403);
+      assert.equal((await post(other.token, start(ticket))).status, 403);
+      const responses = await Promise.all([
+        post(s.token, start(ticket)),
+        post(s.token, start(ticket)),
+      ]);
+      assert.deepEqual(responses.map((r) => r.status).sort(), [200, 403]);
+      const { grant } = await responses.find((r) => r.ok)!.json();
+      assert.notEqual(grant, ticket);
+      const req = { action: "verificar", grant };
+      assert.equal((await post(second.token, req)).status, 403);
+      assert.equal((await post("", req)).status, 401);
+      assert.equal(
+        (await post(s.token, { ...req, grant: ticket })).status,
+        403,
+      );
+      assert.equal((await post(s.token, req)).status, 200);
+      assert.equal(
+        (await post(s.token, { action: "fechar", grant })).status,
+        200,
+      );
+      assert.equal((await post(s.token, req)).status, 403);
     },
   );
   await t.test(
-    "A suspensão revoga também o sumário, a busca e a sessão de leitura em uso",
+    "Um capítulo por pedido, com marca individual, busca e retomada sem conclusão automática",
     async () => {
+      const { grant, info, remaining } = await open(s.token);
+      assert.ok(remaining > 0 && remaining <= 43200000);
+      assert.equal(info.chapters.length, 2);
+      assert.equal(info.last, 1);
+      assert.equal(info.presentation.course, "Laboratório");
+      assert.ok(info.cover.data && info.presentation.subtitle);
+      assert.doesNotMatch(
+        JSON.stringify(info),
+        /Sequência reservada|<article|<script/,
+      );
+      const chapter = { action: "capitulo", grant, chapter: 1 };
+      const res = await post(s.token, chapter);
+      assert.equal(res.status, 200);
+      assert.match(res.headers.get("cache-control")!, /no-store/);
+      const { pages } = await res.json();
+      assert.equal(pages.length, info.chapters[1].start - 1);
+      assert.ok(
+        pages.every((p: any) => p.chapter === 1 && !p.cover && p.blocks.length),
+      );
+      assert.match(JSON.stringify(pages), /Sequência reservada/);
+      assert.equal(
+        (await post(s.token, { ...chapter, chapter: 3 })).status,
+        404,
+      );
+      assert.equal(
+        (await post(s.token, { ...chapter, lesson: "ap-2" })).status,
+        400,
+      );
+      await other.call("enroll", { id: e.cid });
+      const e2 = (await enrolls(q, other.u.id)).find((x) => x.cid === e.cid)!;
+      const otherRes = await open(other.token, {
+        ...prepare,
+        enrollment: e2.id,
+      });
+      assert.notEqual(otherRes.info.mark, info.mark);
+      assert.equal((await post(other.token, chapter)).status, 403);
+      assert.equal(
+        (await post(s.token, { action: "posicao", grant, page: 600 })).status,
+        400,
+      );
+      assert.equal(
+        (await post(s.token, { action: "posicao", grant, page: 2 })).status,
+        200,
+      );
+      assert.equal((await open(s.token)).info.last, 2);
+      assert.equal(
+        (await open(other.token, { ...prepare, enrollment: e2.id })).info.last,
+        1,
+      );
+      const refreshed = (await enrolls(q, s.u.id, e.id))[0];
+      assert.ok(!refreshed.progress[lesson.id]?.done);
+      const { hits } = await (
+        await post(s.token, { action: "buscar", search: "sequencia", grant })
+      ).json();
+      assert.ok(hits.includes(1) && hits.every(Number.isInteger));
+    },
+  );
+  await t.test(
+    "A suspensão revoga a abertura pendente e a leitura mesmo após a reativação",
+    async () => {
+      const { grant } = await open(s.token);
+      const ticket = await issue(s.token);
       await admin.call("access", {
         status: "suspended",
         id: e.id,
         reason: "Teste de suspensão",
       });
-      for (const rq of [
-        info,
-        page,
-        { action: "buscar", search: "nr", ...base },
-        { action: "verificar", ...base },
-      ]) {
-        assert.equal((await post(s.token, rq)).status, 403);
-      }
+      for (const req of [
+        prepare,
+        start(ticket),
+        { action: "capitulo", chapter: 1, grant },
+        { action: "buscar", search: "nr", grant },
+        { action: "verificar", grant },
+        { action: "posicao", grant, page: 3 },
+      ])
+        assert.equal((await post(s.token, req)).status, 403);
       await admin.call("access", {
         status: "active",
         id: e.id,
         reason: "Teste de retorno",
       });
-      assert.equal((await (await post(s.token, info)).json()).last, 2);
+      assert.equal((await post(s.token, start(ticket))).status, 403);
+      assert.equal(
+        (await post(s.token, { action: "verificar", grant })).status,
+        403,
+      );
+      assert.equal((await open(s.token)).info.last, 2);
+    },
+  );
+  await t.test(
+    "Sessão expirada e logout removem o acesso mesmo com novo login do mesmo aluno",
+    async () => {
+      const { grant } = await open(second.token);
+      const req = { action: "capitulo", grant, chapter: 1 };
+      await q(
+        "update sessions set expires=now()-interval '1 second' where token=$1",
+        [digest(second.token)],
+      );
+      assert.equal((await post(second.token, req)).status, 401);
+      const fresh = await login("aluno");
+      const opened = await open(fresh.token);
+      const ticket = await issue(fresh.token);
+      await fresh.call("logout", {});
+      assert.equal(
+        (
+          await q("select 1 from reading_access where session_hash=$1", [
+            digest(fresh.token),
+          ])
+        ).length,
+        0,
+      );
+      const next = await login("aluno");
+      assert.equal(
+        (await post(next.token, { ...req, grant: opened.grant })).status,
+        403,
+      );
+      assert.equal((await post(next.token, start(ticket))).status, 403);
     },
   );
   let original: string;
@@ -287,17 +405,21 @@ test("Leitor de apostilas em base temporária", async (t) => {
         (await (await send(admin.token, initial)).json())[0].id,
         original,
       );
-      const preview = await post(admin.token, {
+      const { grant, info } = await open(admin.token, {
+        action: "preparar",
         preview: original,
-        action: "pagina",
-        page: 2,
-        compact: true,
+      });
+      assert.equal(info.preview, true);
+      const preview = await post(admin.token, {
+        action: "capitulo",
+        chapter: 2,
+        grant,
       });
       assert.equal(preview.status, 200);
+      assert.match(JSON.stringify(await preview.json()), /Palavra de revisão/);
       assert.equal(
-        (await sharp(Buffer.from(await preview.arrayBuffer())).metadata())
-          .width,
-        736,
+        (await post(admin.token, { action: "posicao", page: 2, grant })).status,
+        403,
       );
       assert.doesNotMatch(
         JSON.stringify(
@@ -335,7 +457,7 @@ test("Leitor de apostilas em base temporária", async (t) => {
       const pending = (await enrolls(q, s.u.id)).find(
         (x) => x.cid === saved.id,
       )!;
-      const req = { action: "sumario", enrollment: pending.id, lesson: "abc" };
+      const req = { action: "preparar", enrollment: pending.id, lesson: "abc" };
       assert.equal((await post(s.token, req)).status, 403);
       await admin.call("access", {
         status: "active",
@@ -364,17 +486,11 @@ test("Leitor de apostilas em base temporária", async (t) => {
         (x) => x.cid === saved.id,
       )!;
       assert.equal(
-        (
-          await (
-            await post(other.token, { ...req, enrollment: enrolled.id })
-          ).json()
-        ).title,
+        (await open(other.token, { ...req, enrollment: enrolled.id })).info
+          .title,
         "Leitura nova",
       );
-      assert.equal(
-        (await (await post(s.token, req)).json()).title,
-        "Leitura de teste",
-      );
+      assert.equal((await open(s.token, req)).info.title, "Leitura de teste");
       await s.call("logout", {});
       assert.equal((await post(s.token, req)).status, 401);
     },

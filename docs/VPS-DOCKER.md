@@ -1,8 +1,8 @@
-# EPREST 5 · Instalação em VPS Linux com Docker
+# EPREST 5.1 · Instalação em VPS Linux com Docker
 
 Use uma extração limpa do ZIP, dentro de uma pasta privada fora da raiz pública do servidor. Não copie `dados`, `dados-privados`, `backups`, `.env.local`, `.next` ou `node_modules` do Windows. O portal da VPS começa vazio, com um Owner. Cadastre os cursos oficiais diretamente nesse ambiente. Uma eventual importação de dados de alunos ou do Drive exige trabalho separado.
 
-A instalação começa sem apostilas. O banco da escola guarda as edições. Mantenha os arquivos de origem fora do Git e da imagem Docker. O diretório público é somente `public`. O proxy deve encaminhar os pedidos POST de `/apostilas` e `/leitura` ao aplicativo sem cache. Depois de entrar com a conta de gestão, siga [o guia de apostilas](APOSTILAS.md). As edições importadas e as posições de leitura entram no backup do PostgreSQL.
+A instalação começa sem apostilas. O banco da escola guarda as edições. Mantenha os arquivos de origem fora do Git e da imagem Docker. O diretório público é somente `public`. O proxy deve encaminhar a página `/apostila` e os pedidos POST de `/apostilas` e `/leitura` ao aplicativo sem cache. Depois de entrar com a conta de gestão, siga [o guia de apostilas](APOSTILAS.md). As edições importadas e as posições de leitura entram no backup do PostgreSQL.
 
 O serviço **web** usa Node.js 24 e ffprobe, **db** usa PostgreSQL 17 e **gateway** usa Caddy com HTTPS automático. O aplicativo não é um site de arquivos estáticos. Os volumes **sql** e **media** guardam banco e arquivos dos cursos. Certificados TLS usam volumes próprios. Os nomes recebem o prefixo do projeto Compose. Mantenha o mesmo nome entre atualizações. O padrão é `eprest`.
 

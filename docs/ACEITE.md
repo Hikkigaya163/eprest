@@ -19,11 +19,15 @@ Use dados fictícios. Registre a versão, data, cenário e observações em cada
 | Tentar editar um curso como aluno | O aluno volta à área permitida. | |
 | Duplicar curso e salvar rascunho | A cópia só aparece no painel até ser publicada. | |
 | Iniciar com uma base nova | Nenhuma apostila vem cadastrada. A gestão consegue importar um material de teste. | |
-| Abrir uma aula com apostila usando uma matrícula de teste e recarregar após mudar a página | O leitor recupera a posição e não conclui a aula automaticamente. | |
-| Buscar uma palavra sem acentos e mudar o zoom | As páginas aparecem como resultados e o leitor amplia o conteúdo. | |
+| Abrir uma aula com apostila usando uma matrícula de teste e clicar em Abrir apostila | O HTML abre em outra aba. A aula permanece aberta. | |
+| Ir a outro capítulo, aguardar a posição salva e reabrir pela aula | O portal retoma a leitura na mesma matrícula e mantém a aula pendente. | |
+| Buscar uma palavra sem acentos e alterar o tamanho do texto no sumário | O leitor destaca a palavra e redimensiona o texto. | |
+| Usar favorito, copiar o link, atualizar ou voltar pelo histórico | Mesmo com a conta ativa, a página não mostra a apostila e pede nova abertura pela aula. | |
+| Sair da conta com o leitor aberto | O material desaparece. O endereço direto sem sessão leva à entrada. | |
+| Voltar à aba após a sessão expirar ou perder a conexão | A apostila permanece oculta. O portal exige uma nova abertura. | |
 | Suspender a matrícula com uma página aberta | O próximo pedido é negado e a aba aberta oculta a página no próximo controle de acesso. | |
 | Importar apostila nova em Conteúdo e abrir a prévia | A gestão confere a página com marca de prévia e consegue salvar sem PDF. | |
-| Verificar a aba de rede na aula com apostila | O leitor recebe sumário, índices de resultado e uma imagem por página, sem o HTML original. | |
+| Verificar a aba de rede na aula com apostila | A URL não contém credenciais. O leitor recebe capa, sumário e blocos do capítulo por POST com armazenamento desabilitado. O HTML editorial fica privado. | |
 | Enviar vídeo, PDF ou legenda | A gestão consegue abrir o arquivo. O aluno acessa apenas depois da liberação. | |
 | Publicar uma nova versão | A conclusão de uma versão anterior permanece intacta. | |
 | Alternar o tema e recarregar | A preferência é mantida no catálogo, no portal e na administração. | |

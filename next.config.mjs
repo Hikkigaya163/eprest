@@ -8,7 +8,6 @@ export default {
     "qrcode",
     "google-auth-library",
     "sharp",
-    "@napi-rs/canvas",
     "pdf-lib",
   ],
   experimental: { cpus: 2 },

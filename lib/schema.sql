@@ -93,3 +93,19 @@ ALTER TABLE booklets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE book_pages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE reading_places ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON booklets,book_pages,reading_places FROM PUBLIC;
+
+-- v5.1 • O código inicial e a chave da aba são distintos e guardados só como resumos.
+ALTER TABLE booklets ADD COLUMN IF NOT EXISTS presentation jsonb;
+CREATE TABLE IF NOT EXISTS reading_access (
+ code_hash text PRIMARY KEY,
+ session_hash text NOT NULL REFERENCES sessions(token) ON DELETE CASCADE,
+ book text NOT NULL REFERENCES booklets(id) ON DELETE CASCADE,
+ enrollment text REFERENCES enrollments(id) ON DELETE CASCADE,
+ lesson text, active boolean NOT NULL DEFAULT false,
+ expires timestamptz NOT NULL,
+ CHECK ((enrollment IS NULL) = (lesson IS NULL))
+);
+CREATE INDEX IF NOT EXISTS reading_access_sessions ON reading_access(session_hash);
+CREATE INDEX IF NOT EXISTS reading_access_expires ON reading_access(expires);
+ALTER TABLE reading_access ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON reading_access FROM PUBLIC;

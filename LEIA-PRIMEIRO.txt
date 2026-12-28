@@ -1,10 +1,11 @@
-EPREST 5.0  |  Portal de cursos gratuitos
+EPREST 5.1  |  Portal de cursos gratuitos
 
 O pacote vem sem apostilas. Mantenha os materiais da escola fora do Git.
 
 TESTE NO WINDOWS
 1. Extraia o ZIP por completo em uma pasta nova. Instale o Node.js 24 com npm.
-2. Abra INICIAR-WINDOWS.cmd. A primeira abertura precisa de internet.
+2. Abra INICIAR-WINDOWS.cmd. Aguarde a instalação e a compilação.
+   A primeira abertura precisa de internet e pode levar alguns minutos.
 3. Acesse http://127.0.0.1:3000 e deixe a janela do terminal aberta.
 4. Em Área do aluno, use os botões de demonstração. Use só dados fictícios.
 5. Para encerrar o servidor, pressione Ctrl+C no terminal.
@@ -12,14 +13,18 @@ TESTE NO WINDOWS
 APOSTILAS
 Publique um curso de teste com uma apostila e matricule um aluno.
 Entre com essa conta e abra a aula em Meus cursos.
-Teste o sumário, a lupa, o zoom e a retomada de página.
+Clique em Abrir apostila. A leitura em HTML abre em outra aba.
+Teste o sumário, a lupa e o tamanho do texto. Feche e abra pela aula
+para retomar a leitura. Favoritos e recargas não reabrem a apostila.
+Ao sair da conta, confira se a leitura foi encerrada na outra aba.
 Como Admin ou Owner, entre em Cursos > Editar > 2. Conteúdo.
 Use Importar apostilas para enviar HTMLs do Modelo EPREST.
 Confira a prévia, salve o rascunho e revise antes de publicar.
 
 Alunos devem acessar o portal privado. A demonstração tem logins livres.
-O aluno recebe páginas com marca da matrícula. Capturas e cópias das
-imagens ainda são possíveis. Anexos PDF continuam com download permitido.
+A escola mantém o HTML original. O aluno recebe o conteúdo por capítulo.
+O texto visível pode ser copiado e a tela pode ser capturada.
+Anexos PDF continuam com download permitido.
 Veja docs/APOSTILAS.md antes de cadastrar o material.
 
 CONTAS E CARGOS
@@ -28,8 +33,8 @@ confira as permissões e confirme. Saia e entre como João para testar.
 Use Restaurar cargos de teste na conta de Carlos para voltar ao padrão.
 Seu próprio cargo fica protegido. O Admin não pode alterar cargos.
 
-ATUALIZAÇÃO DA V4
-Para preservar dados locais, pare a v4 e siga README.md antes de iniciar a v5.
+ATUALIZAÇÃO DA V5 OU V4
+Pare o portal anterior e siga o README.md antes de iniciar a v5.1.
 Trabalhe numa cópia completa, incluindo a chave oculta. Nunca misture bases.
 
 VPS COM DOCKER

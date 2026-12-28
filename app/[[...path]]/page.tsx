@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect, notFound } from "next/navigation";
 import { db, current, view } from "@/lib/db";
+import { ReadingRoom } from "@/components/reader";
 import { Site } from "@/components/site";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({
@@ -9,6 +10,12 @@ export async function generateMetadata({
   params: Promise<{ path?: string[] }>;
 }) {
   const [area, slug] = (await params).path || [];
+  if (area === "apostila")
+    return {
+      title: "Apostila | EPREST",
+      robots: { index: false, follow: false },
+      referrer: "no-referrer" as const,
+    };
   if (area !== "cursos-gratuitos") return {};
   let title = "Cursos gratuitos de segurança do trabalho | EPREST",
     description =
@@ -46,6 +53,13 @@ export default async function Page({
   const path = (await params).path || [],
     url = await searchParams;
   const u = await current((await cookies()).get("eprest")?.value);
+  if (path[0] === "apostila") {
+    if (path.length !== 1) notFound();
+    if (!u) redirect("/entrar");
+    return (
+      <ReadingRoom home={u.role === "student" ? "/portal" : "/admin/cursos"} />
+    );
+  }
   if (["admin", "portal"].includes(path[0])) {
     if (!u)
       redirect("/entrar?voltar=" + encodeURIComponent("/" + path.join("/")));

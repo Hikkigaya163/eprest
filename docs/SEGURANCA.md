@@ -1,10 +1,10 @@
-# EPREST v5 · Revisão dos 33 itens
+# EPREST v5.1 · Revisão dos 33 itens
 
 **Decisão para a abertura** — A versão pode ser testada localmente com dados fictícios. Para abrir inscrições, valide primeiro o ambiente da VPS, os conteúdos e as obrigações da escola. Este roteiro registra o que o software faz e o que exige uma decisão humana. Ele não atesta conformidade jurídica, segurança absoluta ou acessibilidade integral.
 
 ## 1. Privacidade, direitos e experiência de uso
 
-| Nº | Item da imagem | Como a v5 trata o assunto | Ação da escola |
+| Nº | Item da imagem | Como a v5.1 trata o assunto | Ação da escola |
 | --- | --- | --- | --- |
 | 1 | Política de privacidade | Em /privacidade, descreve identificação, finalidade, acesso, fornecedores, retenção e direitos. | Conferir as bases legais e os dados efetivamente tratados por cada provedor. |
 | 2 | Termos de uso | /termos cobre acesso, avaliações, revisão, materiais, suspensão e solicitação de certificado. | Confirmar as regras de cada curso. Arquivar as versões publicadas. |
@@ -58,7 +58,7 @@ O roteiro inclui testes automatizados do portal e do leitor em bases descartáve
 
 ## Proteção adicional das apostilas
 
-Mantenha privados o código de instalação, a coleção processada, o banco e seus backups. Não hospede a pasta do projeto em uma raiz estática nem forneça a demonstração aos alunos. O navegador recebe uma imagem identificada por página, o sumário e os resultados de busca por número. O servidor confere a matrícula em cada pedido. Capturas e cópias das páginas visíveis são possíveis. O HTML editorial fica fora das rotas de arquivos. Veja [Apostilas no portal](APOSTILAS.md).
+Mantenha privados o código de instalação, a coleção processada, o banco e seus backups. Não hospede a pasta do projeto em uma raiz estática nem forneça a demonstração aos alunos. O navegador monta o texto em HTML por capítulo. Cada abertura exige um código de uso único ligado à sessão, entregue pela aula ou pela prévia administrativa. O endereço sozinho não dá acesso. O servidor valida a sessão e a autorização em cada pedido de conteúdo. A saída revoga as autorizações daquela sessão. Capturas e cópias das páginas visíveis são possíveis. O HTML editorial fica fora das rotas de arquivos. Veja [Apostilas no portal](APOSTILAS.md).
 
 ## Referências para revisão
 
