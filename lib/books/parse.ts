@@ -1,6 +1,7 @@
 import { parse, type DefaultTreeAdapterMap as Tree } from "parse5";
 import sharp from "sharp";
-import type { Book, Photo, Block, Page } from "./format";
+import { paginate } from "./editor";
+import type { Book, Photo, Block } from "./format";
 
 type Node = Tree["node"];
 type Element = Tree["element"];
@@ -227,14 +228,6 @@ async function blocks(root: Element): Promise<Block[]> {
   for (const node of elements(root)) await visit(node);
   return out;
 }
-function cost(b: Block) {
-  if (b.kind === "photo") return 590 + b.text.length;
-  if (b.kind === "table")
-    return (
-      120 + b.rows.reduce((n, r) => n + Math.max(58, r.join(" ").length), 0)
-    );
-  return b.text.length + (b.kind === "heading" ? 85 : "title" in b ? 160 : 52);
-}
 export async function parseBook(bytes: Uint8Array): Promise<Book> {
   let html: string;
   try {
@@ -331,27 +324,15 @@ export async function parseBook(bytes: Uint8Array): Promise<Book> {
       start: book.pages.length + 1,
       links: Array.from(links, ([url, name]) => ({ url, name })),
     });
-    let page: Page = { chapter: i + 1, heading, source, blocks: [] };
-    if (i === 0 && cover) page.cover = await photo(cover);
-    let weight = page.cover ? 180 : 0;
-    for (const [j, block] of body.entries()) {
-      const extra =
-        block.kind === "heading" && body[j + 1]
-          ? Math.min(550, cost(body[j + 1]))
-          : 0;
-      if (
-        page.blocks.length &&
-        weight + cost(block) + extra > 1430 &&
-        page.blocks.at(-1)?.kind !== "heading"
-      ) {
-        book.pages.push(page);
-        page = { chapter: i + 1, heading, source, blocks: [] };
-        weight = 0;
-      }
-      page.blocks.push(block);
-      weight += cost(block);
-    }
-    book.pages.push(page);
+    book.pages.push(
+      ...paginate(
+        i,
+        heading,
+        source,
+        body,
+        i === 0 && cover ? await photo(cover) : undefined,
+      ),
+    );
   }
   check(
     book.pages.length <= 600 && JSON.stringify(book).length <= 12_000_000,

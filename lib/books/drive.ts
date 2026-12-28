@@ -2,7 +2,7 @@ import { emptyLesson, type Lesson } from "../model";
 import type { BookOption } from "./format";
 export const colors = ["blue", "green", "amber", "violet", "rose"] as const;
 export type Color = (typeof colors)[number];
-export type Entry = { book: string; title: string };
+export type Entry = { slot?: string; book: string; title: string };
 export type Section = { id: string; name: string; items: Entry[] };
 export type Collection = {
   id: string;
@@ -45,14 +45,45 @@ export function orderedBooks(list: BookOption[]) {
 // Copia a estrutura mantendo os identificadores das edições. Cada aula recebe um ID próprio.
 export function appendLessons(
   lessons: Lesson[],
-  modules: Pick<Section, "name" | "items">[],
+  modules: (Pick<Section, "name" | "items"> & { id?: string })[],
   newId = () => crypto.randomUUID() as string,
+  collection?: Collection,
+  linkExisting = false,
 ) {
   const seen = new Set(lessons.map((l) => l.book));
   const result = [...lessons];
   for (const m of modules)
     for (const entry of m.items) {
-      if (seen.has(entry.book)) continue;
+      const origin =
+        collection && m.id
+          ? {
+              collection: collection.id,
+              slot: entry.slot || entry.book,
+              moduleId: m.id,
+              revision: collection.revision,
+              title: entry.title,
+              module: m.name,
+            }
+          : undefined;
+      if (
+        origin &&
+        result.some(
+          (l) =>
+            l.origin?.collection === origin.collection &&
+            l.origin.slot === origin.slot,
+        )
+      )
+        continue;
+      if (seen.has(entry.book)) {
+        if (linkExisting && origin) {
+          const existing = result.filter((l) => l.book === entry.book);
+          if (existing.length === 1 && !existing[0].origin) {
+            const i = result.indexOf(existing[0]);
+            result[i] = { ...existing[0], origin };
+          }
+        }
+        continue;
+      }
       if (result.length >= 240)
         throw Error(
           "O curso comporta até 240 aulas. Reduza a seleção e tente de novo.",
@@ -62,6 +93,7 @@ export function appendLessons(
         ...emptyLesson(newId(), m.name),
         title: entry.title,
         book: entry.book,
+        ...(origin ? { origin } : {}),
       });
     }
   return result;
@@ -87,7 +119,11 @@ export function addToModules(
       };
       modules.push(module);
     }
-    module.items.push({ book: b.id, title: bookTitle(b) });
+    module.items.push({
+      slot: crypto.randomUUID(),
+      book: b.id,
+      title: bookTitle(b),
+    });
     used.add(b.id);
   }
   return modules;

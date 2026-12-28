@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { type BookOption } from "@/lib/books/format";
 import { type Lesson } from "@/lib/model";
+import { Studio } from "./studio";
 import { OpenBook } from "./open-book";
 import { upload, uploadBooks } from "./book-upload";
 import { api, Modal } from "./ui";
@@ -30,15 +31,21 @@ interface Props {
   add: (items: BookOption[]) => void;
 }
 export function BookBatch({
+  course,
   lessons,
   change,
   locked,
   busy,
   add,
-}: { lessons: Lesson[]; change: (ls: Lesson[]) => void } & Props) {
+}: {
+  course: string;
+  lessons: Lesson[];
+  change: (ls: Lesson[]) => void;
+} & Props) {
   const [notice, setNotice] = useState(""),
     [error, setError] = useState(""),
     [picker, setPicker] = useState(false),
+    [linkExisting, setLink] = useState(false),
     [folders, setFolders] = useState<Collection[]>([]),
     [selected, setSelected] = useState<Collection>(),
     [loading, setLoading] = useState(false);
@@ -58,15 +65,28 @@ export function BookBatch({
       setLoading(false);
     }
   }
-  function apply(modules: Collection["modules"]) {
-    const next = appendLessons(lessons, modules);
+  function apply(modules: Collection["modules"], folder?: Collection) {
+    const next = appendLessons(
+      lessons,
+      modules,
+      undefined,
+      folder,
+      linkExisting,
+    );
+    const linked = lessons.filter((l, i) => !l.origin && next[i].origin).length;
     const n = next.length - lessons.length,
       skipped = modules.reduce((s, m) => s + m.items.length, 0) - n;
-    if (n > 0) change(next);
+    if (n > 0 || linked) change(next);
     setNotice(
-      !n
-        ? "Todas as apostilas da seleção já estão no curso."
-        : (n === 1 ? "1 aula adicionada." : n + " aulas adicionadas.") +
+      linked
+        ? "Vínculos criados em " +
+            linked +
+            " aula(s). Novas aulas adicionadas · " +
+            n +
+            ". Salve o curso para continuar."
+        : !n
+          ? "As aulas já presentes foram mantidas. Para atualizar uma edição vinculada, use o Drive."
+          : (n === 1 ? "1 aula adicionada." : n + " aulas adicionadas.") +
             (skipped
               ? " As apostilas já presentes foram mantidas sem duplicação."
               : "") +
@@ -75,6 +95,7 @@ export function BookBatch({
     setPicker(false);
   }
   function load() {
+    setLink(false);
     setSelected(undefined);
     setFolders([]);
     setPicker(true);
@@ -91,7 +112,7 @@ export function BookBatch({
         id: c.id,
         revision: c.revision,
       });
-      apply(collection.modules);
+      apply(collection.modules, collection);
     });
   }
   return (
@@ -109,6 +130,15 @@ export function BookBatch({
           <FolderOpen />
           Selecionar coleção
         </button>
+        <Studio
+          course={course}
+          lesson
+          disabled={locked || lessons.length >= 240}
+          onSave={(option) => {
+            add([option]);
+            apply(addToModules([], [option]));
+          }}
+        />
         <button
           type="button"
           className="btn line"
@@ -198,9 +228,25 @@ export function BookBatch({
                     </section>
                   ))}
                 </div>
+                {selected.modules.some((m) =>
+                  m.items.some((i) => {
+                    const found = lessons.filter((l) => l.book === i.book);
+                    return found.length === 1 && !found[0].origin;
+                  }),
+                ) && (
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      checked={linkExisting}
+                      onChange={(e) => setLink(e.target.checked)}
+                    />
+                    Vincular também as aulas avulsas com as mesmas apostilas,
+                    sem duplicá-las
+                  </label>
+                )}
                 <small>
-                  Somente módulos com apostilas geram aulas. Alterações futuras
-                  no Drive não afetam esta cópia.
+                  Somente módulos com apostilas geram aulas. Você poderá aplicar
+                  mudanças pelo Drive quando quiser.
                 </small>
                 <button
                   className="btn"
@@ -260,6 +306,12 @@ export function BookField({
     setError("");
     change({
       book: b?.id,
+      origin:
+        b?.id === lesson.book
+          ? lesson.origin
+          : lesson.origin
+            ? { ...lesson.origin, local: true }
+            : undefined,
       ...(b && !lesson.title.trim() ? { title: b.title } : {}),
     });
   }
@@ -321,6 +373,19 @@ export function BookField({
           <Upload size={17} />
           {selected ? "Substituir HTML" : "Importar HTML"}
         </button>
+        <Studio
+          book={selected}
+          lesson
+          linked={!!lesson.origin && !lesson.origin.local}
+          group={lesson.module}
+          disabled={locked}
+          label={selected ? "Editar nesta aula" : "Criar para esta aula"}
+          onSave={(b) => {
+            add([b]);
+            choose(b);
+            setMessage("Edição selecionada. Salve o curso para confirmar.");
+          }}
+        />
         {selected && (
           <>
             <OpenBook target={{ preview: selected.id }} />
@@ -336,6 +401,12 @@ export function BookField({
         )}
       </div>
       <small>
+        {lesson.origin && !lesson.origin.local && !lesson.origin.retired && (
+          <>
+            Vinculada ao Drive. Para atualizar a coleção, edite a apostila no
+            Drive.{" "}
+          </>
+        )}
         {lesson.pdf && lesson.book
           ? "Atenção. O PDF anexado separadamente pode ser baixado pelo aluno."
           : "HTML do Modelo EPREST de até 4 MB. A leitura abre em uma nova aba com acesso vinculado à sessão."}

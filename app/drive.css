@@ -818,3 +818,43 @@ dialog:has(.d-form) {
     padding: 8px 6px;
   }
 }
+dialog:has(.sync) {
+  width: min(94vw, 660px);
+}
+.sync-course {
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  padding: 14px;
+  display: grid;
+  gap: 6px;
+  margin: 0 0 10px;
+  overflow-wrap: anywhere;
+}
+.sync-course:has(input:checked) {
+  background: var(--soft);
+  border-color: var(--blue);
+}
+.sync-course summary {
+  cursor: pointer;
+  font-size: 0.87rem;
+  color: var(--blue);
+  font-weight: 650;
+}
+.sync-course details p {
+  margin: 6px 0;
+  font-size: 0.85rem;
+}
+.sync .check {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+}
+.sync .check input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--blue);
+}
+.sync .d-scroll {
+  max-height: 35dvh;
+}

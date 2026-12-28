@@ -21,7 +21,11 @@ const section = z
     items: z
       .array(
         z
-          .object({ book: id, title: z.string().trim().min(1).max(150) })
+          .object({
+            book: id,
+            slot: id.optional(),
+            title: z.string().trim().min(1).max(150),
+          })
           .strict(),
       )
       .max(240),
@@ -48,7 +52,7 @@ export async function collections(q: Q, archived = false, only?: string) {
   return q<Collection>(
     `select c.id,c.name,c.color,c.revision,c.archived,c.updated::text as updated,
  coalesce((select jsonb_agg(jsonb_build_object('id',m.id,'name',m.name,'items',
-   coalesce((select jsonb_agg(jsonb_build_object('book',i.book,'title',i.title) order by i.position)
+   coalesce((select jsonb_agg(jsonb_build_object('book',i.book,'slot',i.slot,'title',i.title) order by i.position)
      from drive_items i where i.collection=c.id and i.module=m.id),'[]'::jsonb))
     order by m.position) from drive_modules m where m.collection=c.id),'[]'::jsonb) as modules
  from drive_collections c where ($1::boolean or not c.archived) and ($2::text is null or c.id=$2)
@@ -58,6 +62,12 @@ export async function collections(q: Q, archived = false, only?: string) {
 }
 async function writeModules(q: Q, collection: string, modules: Section[]) {
   const books = modules.flatMap((m) => m.items.map((i) => i.book));
+  ensure(
+    new Set(modules.flatMap((m) => m.items.map((i) => i.slot || i.book)))
+      .size === books.length,
+    "Há itens duplicados na coleção.",
+    400,
+  );
   ensure(books.length <= 240, "A coleção pode ter até 240 apostilas.", 400);
   ensure(
     new Set(books).size === books.length,
@@ -96,8 +106,8 @@ async function writeModules(q: Q, collection: string, modules: Section[]) {
   );
   if (books.length)
     await q(
-      `insert into drive_items(collection,module,book,title,position)
- select $1,module,book,title,position from jsonb_to_recordset($2::jsonb) as i(module text,book text,title text,position int)`,
+      `insert into drive_items(collection,module,book,title,position,slot)
+ select $1,module,book,title,position,coalesce(slot,book) from jsonb_to_recordset($2::jsonb) as i(module text,book text,title text,position int,slot text)`,
       [
         collection,
         JSON.stringify(

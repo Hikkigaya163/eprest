@@ -2,16 +2,22 @@
 
 Portal local em português com catálogo, sala de aula e gestão. A demonstração funciona sem Docker, sem conta de nuvem e sem chaves de API. A primeira instalação baixa as dependências do npm. As imagens, fontes, o vídeo curto, as legendas e o PDF de teste estão no projeto ou nas dependências.
 
-## Versão 5.2 • Drive de apostilas
+## Versão 5.3 • Criador e atualização de cursos
 
 **Instalação sem apostilas.** O Drive começa vazio. A escola mantém os materiais no banco do portal, fora do Git, dos pacotes de instalação e da imagem Docker. A atualização preserva as edições já cadastradas no banco.
+
+- Em **Administração → Drive** ou **Cursos → Novo curso → 2. Conteúdo**, clique em **Criar apostila**. Comece em branco ou use uma apostila como modelo. Salve rascunhos e teste a prévia no leitor EPREST antes de finalizar.
+- Na coleção, use **Editar conteúdo** para revisar a apostila. Em **Atualizar cursos**, confira a prévia, marque os cursos e decida se quer incluir as matrículas em andamento. Uma atualização não publica rascunhos.
+- Para manter o percentual de quem já está matriculado, as novas aulas entram como opcionais nessas turmas e as removidas continuam disponíveis. Conclusões ficam na versão original. Materiais de cursos antigos com correspondência completa aparecem como possíveis vínculos para confirmação.
+
+## Drive de apostilas
 
 Entre como **Owner** ou **Admin** em **Administração → Drive**. O Drive é o acervo privado da escola dentro do EPREST. Funciona com o banco do portal, sem conta de armazenamento externa.
 
 1. Clique em **Nova coleção**, dê um nome à pasta e escolha uma cor.
 2. Use **Novo módulo** para criar a divisão que quiser. Em cada módulo, clique em **+ Apostilas** para selecionar várias apostilas existentes ou importar novos arquivos HTML. Para aproveitar a organização original, use **Adicionar apostilas → Organizar pelos módulos do HTML**.
 3. Ordene módulos e apostilas com as setas. O lápis da apostila permite mudar o título da aula ou movê-la para outro módulo. As mudanças são salvas no Drive a cada operação.
-4. Clique em **Criar curso** dentro da coleção ou, no editor, use **2. Conteúdo → Selecionar coleção → Adicionar coleção**. Revise as aulas e clique em **Salvar rascunho**. Publicar é uma ação separada. Mudanças posteriores no Drive preservam os rascunhos e cursos já criados.
+4. Clique em **Criar curso** dentro da coleção ou, no editor, use **2. Conteúdo → Selecionar coleção → Adicionar coleção**. Revise as aulas e clique em **Salvar rascunho**. Publicar é uma ação separada. A equipe decide quando repassar mudanças aos cursos.
 
 O botão **Abrir apostila** abre a leitura em HTML em outra aba. Cada abertura usa uma autorização de uso único ligada à sessão e à matrícula. Um favorito, uma URL compartilhada ou uma recarga não recuperam a leitura. Volte à aula e use o botão de novo para retomar a posição salva. Ao sair da conta, o portal encerra as leituras abertas no mesmo navegador.
 
@@ -21,7 +27,7 @@ Mantenha o código, o banco e os backups privados. O leitor recebe o conteúdo p
 
 ## Windows e VPS com Docker
 
-**Primeiro teste** — Extraia em uma pasta nova. Para aproveitar os dados da v5.1, v5, v4 ou v3, leia a seção de atualização antes de iniciar. Para explorar sem dados antigos, abra **INICIAR-WINDOWS.cmd** e acesse [a entrada local](http://127.0.0.1:3000/entrar). Use **Owner Carlos → Contas e cargos**. Escolha um novo cargo para João, confirme e recarregue. Para desfazer todas as alterações nos perfis de exemplo, clique em **Restaurar cargos de teste** como Carlos. Sua própria função fica protegida.
+**Primeiro teste** — Extraia em uma pasta nova. Para aproveitar os dados da v5.2, v5.1, v5, v4 ou v3, leia a seção de atualização antes de iniciar. Para explorar sem dados antigos, abra **INICIAR-WINDOWS.cmd** e acesse [a entrada local](http://127.0.0.1:3000/entrar). Use **Owner Carlos → Contas e cargos**. Escolha um novo cargo para João, confirme e recarregue. Para desfazer todas as alterações nos perfis de exemplo, clique em **Restaurar cargos de teste** como Carlos. Sua própria função fica protegida.
 
 **Depois do teste** — Comece a VPS a partir de uma extração limpa. Consulte [Docker na VPS](docs/VPS-DOCKER.md) e [revisão dos 33 itens de segurança e privacidade](docs/SEGURANCA.md). O painel **Owner → Publicação** mostra o que falta conferir. A base da VPS começa sem contas de exemplo, cursos ou matrículas. Suba os cursos definitivos no ambiente privado da VPS. Não há importador automático de dados locais para o PostgreSQL do servidor.
 
@@ -33,7 +39,7 @@ Mantenha o código, o banco e os backups privados. O leitor recebe o conteúdo p
 
 ## Atualização de uma instalação anterior
 
-**Da v5.1 ou v5 para a v5.2**, siga os passos abaixo antes da primeira inicialização. Apostilas importadas anteriormente aparecem em **Drive → Apostilas** e podem ser adicionadas às coleções. A atualização mantém os vínculos, as versões e as posições salvas. Materiais próprios já convertidos usam os dados que a v5 guardou. Para incluir nos seus materiais os novos destaques e subtítulos, importe novamente o HTML da escola em uma nova edição.
+**Da v5.2, v5.1 ou v5 para a v5.3**, siga os passos abaixo antes da primeira inicialização. Apostilas importadas anteriormente aparecem em **Drive → Apostilas** e podem ser adicionadas às coleções. A atualização mantém os vínculos, as versões e as posições salvas. Materiais próprios já convertidos usam os dados que a v5 guardou. Para incluir nos seus materiais os novos destaques e subtítulos, importe novamente o HTML da escola em uma nova edição.
 
 Todos os cursos são gratuitos. A marca e o texto usam Montserrat, instalada com o projeto. O botão de lua ou sol muda a aparência do site inteiro e guarda a escolha neste navegador.
 
@@ -117,7 +123,7 @@ A demonstração traz nove ofertas ilustrativas. Os temas, cargas horárias e no
 - Para criar outro gestor, cadastre um aluno e use a conta Owner em Contas e cargos. Ao alterar a função, as sessões do usuário terminam. No próximo login, o gestor deve configurar um aplicativo autenticador TOTP. O owner nunca pode remover a própria função. Carlos pode restaurar os cargos de exemplo. Apenas a demonstração permite entrar por esses botões. Em uma base privada, use um código novo do aplicativo autenticador para alterar cargos, bloquear, excluir ou mudar configurações.
 - Não existe acesso de instrutor. A equipe administrativa pode registrar uma referência de evidência de aprovação fornecida fora do sistema.
 - As aulas podem incluir uma apostila do Modelo EPREST de até 4 MiB, texto, MP4 ou WebM até 2 GB, PDF até 40 MB e legenda WebVTT de até 8 MB. Para maior compatibilidade, use vídeo MP4 H.264 com áudio AAC. A capa aceita JPEG, PNG ou WebP até 8 MB. Não há transcodificação local. Aguarde o indicador de envio e teste o arquivo antes de publicar. Em caso de cancelamento ou falha, selecione o arquivo de novo.
-- O rascunho é salvo pelo botão **Salvar rascunho**. Salve antes de sair. As alterações da grade entram em vigor ao publicar. Uma nova versão só muda as novas matrículas. As anteriores conservam sua versão. Arquivar retira a oferta do catálogo e mantém o histórico.
+- O rascunho é salvo pelo botão **Salvar rascunho**. Salve antes de sair. As alterações da grade entram em vigor ao publicar. Publicar no editor altera a oferta para novas matrículas. Apenas a ação de atualização pelo Drive permite incluir matrículas anteriores vinculadas. Arquivar retira a oferta do catálogo e mantém o histórico.
 - A matrícula pode ser direta ou exigir liberação. A organização de turmas para empresas fica registrada no painel. A equipe pode exigir comprovação de uma prática ou avaliação externa além das provas online. A conclusão de aulas depende da ação do aluno. A barra mede o conteúdo, sem comprovar presença ou tempo regulamentar.
 - O vídeo salva a posição em intervalos de 15 segundos durante a reprodução e em pausas. Se a rede cair, mantenha a aba aberta até reaparecer a confirmação de gravação. Não há funcionamento offline garantido.
 - Para organização, use módulos consecutivos, com o mesmo nome nas aulas do grupo. Um curso online deve ter ao menos uma aula obrigatória. O último módulo pode conter material opcional.

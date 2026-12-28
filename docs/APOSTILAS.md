@@ -1,4 +1,4 @@
-# Apostilas no portal EPREST v5.2
+# Apostilas no portal EPREST v5.3
 
 O Drive começa vazio. As coleções e edições ficam no banco da instalação. Mantenha os arquivos de origem e as cópias de segurança fora do repositório.
 
@@ -28,7 +28,48 @@ A organização fica salva após cada operação bem-sucedida. Se outro gestor e
 - Na pasta, **Criar curso** abre um curso novo com o título da coleção e a sequência das aulas. Preencha os demais dados e salve.
 - Em **Cursos → Novo curso** ou **Editar**, abra **2. Conteúdo → Selecionar coleção**. Confira a sequência e clique em **Adicionar coleção**. O editor acrescenta apenas as edições que ainda não estão nas aulas. Módulos vazios ficam no Drive.
 - Para criar uma coleção sem fechar o editor, use **Abrir Drive**. Na volta, abra o seletor ou use **Atualizar lista**.
-- A estrutura é copiada para o editor. Mudar o Drive depois mantém os cursos como estavam. Para alterar um curso existente, edite o rascunho e revise antes de publicar uma nova versão. As matrículas anteriores conservam a versão original.
+- O curso registra a coleção de origem. Alterações posteriores ficam no Drive até a equipe decidir aplicá-las.
+
+## Criar uma apostila no Modelo EPREST
+
+1. Abra **Drive → Criar apostila** ou **Cursos → Novo curso → 2. Conteúdo → Criar apostila**. Dentro de uma coleção também é possível criar uma apostila e selecionar o módulo ao finalizar.
+2. Comece em branco ou escolha **Usar apostila como modelo**. Uma cópia traz a capa, os capítulos, textos, imagens, tabelas e referências do acervo. Revise a autoria, as fontes e o conteúdo antes de publicar.
+3. Preencha o título, o trecho final em amarelo, o subtítulo, a identificação do curso e do módulo, a sequência e o tempo de leitura. A imagem da capa é opcional. Use JPEG, PNG ou WebP de até 12 MB por imagem de entrada. O navegador reduz as imagens antes do envio.
+4. Clique em **Editar capítulos**. Dê um título a cada capítulo e, se quiser, indique a fonte ou página. O sumário acompanha a ordem dos capítulos. No celular, use o botão de painel no canto superior esquerdo para navegar.
+5. Escreva no bloco inicial ou escolha outro tipo. Use introdução, parágrafo, subtítulo, lista com um item por linha, nota, alerta, citação, imagem com legenda, tabela ou créditos. Use as setas para mover, o sinal de adição para intercalar e o botão de cópia para duplicar. Pode desfazer e refazer até 40 mudanças recentes.
+6. Selecione um trecho para destacar em negrito ou associar um link HTTPS. Confira a lista de destaques e as referências no fim do capítulo. Para montar tabelas, edite as células ou cole um intervalo de planilha. A primeira linha funciona como cabeçalho. Use até 80 linhas e 12 colunas por bloco.
+7. **Prévia** mostra o próprio leitor com capa, sumário, busca, ajuste de texto e paginação. Clique em **Fechar** no leitor para voltar ao editor. **Salvar rascunho** mantém o trabalho no servidor. Use **Rascunhos** em qualquer um dos dois caminhos para continuar. Admin e Owner compartilham essa lista. O salvamento do rascunho é manual.
+8. Use **Finalizar → Salvar edição**. O portal grava a edição no acervo e encerra o rascunho aberto. Confira o destino antes de confirmar. No editor de cursos, salve também o curso. A apostila comporta até 120 capítulos, 48 imagens internas, uma capa, 600 páginas e 12 milhões de caracteres no formato interno, incluindo imagens.
+
+### Escolher onde aplicar uma mudança
+
+| Seu objetivo | Caminho |
+| --- | --- |
+| Corrigir a apostila de uma coleção | Dentro da coleção, clique em **Editar conteúdo** na linha da apostila. Finalize para substituir a edição nesse item. A edição anterior continua no acervo e nos cursos até a sincronização. |
+| Trocar por um novo HTML | Importe primeiro para **Apostilas**, depois use **Editar ou mover → Edição no acervo** na coleção. Assim o item conserva sua identidade. |
+| Criar uma variante para outra coleção | Em **Drive → Apostilas**, use **Criar edição** e depois adicione a nova edição à coleção desejada. |
+| Alterar só uma aula | No curso, clique em **Editar nesta aula**. Salve o curso. A nova edição fica específica da aula e não acompanha substituições futuras desse item no Drive. |
+
+## Atualizar os cursos de uma coleção
+
+O Drive salva as mudanças da coleção imediatamente. Para repassá-las aos cursos, abra **Administração → Drive → Coleções**, escolha a pasta e clique em **Atualizar cursos**.
+
+1. Expanda os detalhes de cada curso para conferir apostilas incluídas, alteradas, removidas e mudanças de ordem. Cursos arquivados ficam de fora. Nenhum curso é selecionado automaticamente.
+2. Marque os cursos. A parte publicada recebe a revisão em uma nova versão. O rascunho vinculado recebe a mesma revisão separadamente, sem trazer outras edições do rascunho para a publicação. Um curso que só tem rascunho continua privado.
+3. Mantenha **Incluir matrículas ainda não concluídas** marcado para atualizar também as matrículas em andamento, pendentes ou suspensas. Desmarque para mantê-las como estão. Você pode voltar depois para atualizar apenas as turmas que ficaram em uma versão anterior.
+4. Use **Confirmar atualização**. Se os vínculos, a situação das matrículas ou as revisões mudarem durante a conferência, reabra a prévia. Um conflito cancela a operação inteira. Em caso de prova sem módulo válido ou de excesso de aulas, ajuste a estrutura antes de repetir.
+
+### O que acontece com os alunos
+
+- Para novas matrículas, aulas adicionadas pelo Drive entram como obrigatórias. Aulas removidas saem da sequência, exceto as que contêm material próprio do curso.
+- Cada turma incluída parte da versão em que já estava. O portal preserva os identificadores das aulas, o percentual, as conclusões, a última aula, a posição do vídeo, as provas, notas, tentativas e evidências. Aulas novas entram como opcionais para essas turmas. As retiradas permanecem disponíveis a elas. Verifique o conteúdo da edição anterior antes de remover um material desatualizado.
+- Uma troca de edição conserva a posição de leitura pelo nome do capítulo e pela página dentro dele. Se a estrutura mudou, usa a ordem do capítulo e limita o número à última página disponível. A posição antiga permanece no histórico. Para ver a nova edição, reabra pela aula.
+- Conclusões existentes permanecem na versão original. O histórico de certificado continua associado à mesma matrícula.
+
+### Cursos que já existiam na v5.2
+
+A primeira abertura registra a composição das coleções existentes para comparação. Sem origem explícita, o sistema só sugere um **Possível vínculo da v5.2** se todas as apostilas dessa composição aparecem uma vez no curso, sem outro vínculo. Revise a correspondência antes de confirmar. Para curso com coleção parcial, escolha a coleção pelo editor, marque a opção de vincular as aulas avulsas correspondentes e revise as novas aulas antes de salvar. Isso prepara o curso para as próximas revisões. Não associa automaticamente matrículas antigas ambíguas.
+
 
 ## Testar a leitura do aluno
 

@@ -27,13 +27,16 @@ import {
 import { readPost, ReadingError } from "@/lib/books/client";
 import {
   type BookInfo,
+  type Book,
+  indexPage,
+  terms,
   type Block,
   type ReaderBlockPage,
 } from "@/lib/books/format";
 import { style } from "./reader-style";
 
 const two = (n: number) => String(n).padStart(2, "0");
-function Logo() {
+export function Logo() {
   return (
     <span className="logo">
       <svg width="45" height="45" viewBox="0 0 54 54" aria-hidden="true">
@@ -182,12 +185,21 @@ function BlockView({ b, deco }: { b: Block; deco: Decor }) {
 }
 type ChapterData = { pages: ReaderBlockPage[]; strong: string[] };
 type Props = {
+  local?: Book;
+  scroller?: HTMLElement;
   info: BookInfo;
   grant: string;
   onDenied: (message: string) => void;
   close: () => void;
 };
-export function ArticleReader({ info, grant, onDenied, close }: Props) {
+export function ArticleReader({
+  info,
+  grant,
+  onDenied,
+  close,
+  local,
+  scroller,
+}: Props) {
   const { chapters, last, presentation: p } = info;
   const index = (n: number) =>
     Math.max(
@@ -248,6 +260,15 @@ export function ArticleReader({ info, grant, onDenied, close }: Props) {
     setActivePage(n);
   }
   useEffect(() => {
+    if (local) {
+      setContent({
+        pages: local.pages
+          .map((p, i) => ({ ...p, num: i + 1 }))
+          .filter((p) => p.chapter === chapter + 1),
+        strong: local.presentation?.strong[chapter] || [],
+      });
+      return;
+    }
     const ctrl = new AbortController();
     readPost({ action: "capitulo", grant, chapter: chapter + 1 }, ctrl.signal)
       .then((data) => {
@@ -257,14 +278,14 @@ export function ArticleReader({ info, grant, onDenied, close }: Props) {
         if (!ctrl.signal.aborted) handle(e, setFail);
       });
     return () => ctrl.abort();
-  }, [grant, chapter, retry]);
+  }, [grant, chapter, retry, local]);
   useLayoutEffect(() => {
     if (!content) return;
     if (jump.current !== null) {
       to(jump.current);
       jump.current = null;
     } else if (wasAtHero.current)
-      window.scrollTo({ top: 0, behavior: "instant" });
+      (scroller || window).scrollTo({ top: 0, behavior: "instant" });
     const row = toc.current?.querySelector<HTMLElement>(
       '[aria-current="location"]',
     );
@@ -277,7 +298,7 @@ export function ArticleReader({ info, grant, onDenied, close }: Props) {
     function measure() {
       raf = 0;
       if (document.hidden) return;
-      const y = window.scrollY;
+      const y = scroller?.scrollTop ?? window.scrollY;
       setScrolled(y > 430);
       let n = current.start;
       for (const page of content!.pages) {
@@ -290,20 +311,23 @@ export function ArticleReader({ info, grant, onDenied, close }: Props) {
           break;
         n = page.num;
       }
-      if (y + window.innerHeight >= document.documentElement.scrollHeight - 3)
+      if (
+        y + window.innerHeight >=
+        (scroller || document.documentElement).scrollHeight - 3
+      )
         n = content!.pages.at(-1)!.num;
       setActivePage(n);
     }
     function scroll() {
       if (!raf) raf = requestAnimationFrame(measure);
     }
-    window.addEventListener("scroll", scroll, { passive: true });
+    (scroller || window).addEventListener("scroll", scroll, { passive: true });
     window.addEventListener("resize", scroll);
     document.addEventListener("visibilitychange", scroll);
     measure();
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("scroll", scroll);
+      (scroller || window).removeEventListener("scroll", scroll);
       window.removeEventListener("resize", scroll);
       document.removeEventListener("visibilitychange", scroll);
     };
@@ -345,7 +369,13 @@ export function ArticleReader({ info, grant, onDenied, close }: Props) {
     setSearchError("");
     setResults(undefined);
     try {
-      const r = await readPost({ action: "buscar", grant, search: word });
+      const r = local
+        ? {
+            hits: local.pages.flatMap((page, i) =>
+              indexPage(page).includes(terms(word)) ? [i + 1] : [],
+            ),
+          }
+        : await readPost({ action: "buscar", grant, search: word });
       setResults(r.hits);
       setNeedle(word);
     } catch (err) {
@@ -386,7 +416,9 @@ export function ArticleReader({ info, grant, onDenied, close }: Props) {
             <button
               className="home"
               aria-label="Voltar à capa"
-              onClick={() => window.scrollTo({ top: 0, behavior: "instant" })}
+              onClick={() =>
+                (scroller || window).scrollTo({ top: 0, behavior: "instant" })
+              }
             >
               <Logo />
             </button>
@@ -601,7 +633,9 @@ export function ArticleReader({ info, grant, onDenied, close }: Props) {
           <button
             className="top"
             aria-label="Voltar ao topo"
-            onClick={() => window.scrollTo({ top: 0, behavior: "instant" })}
+            onClick={() =>
+              (scroller || window).scrollTo({ top: 0, behavior: "instant" })
+            }
           >
             <ArrowUp />
           </button>

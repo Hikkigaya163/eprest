@@ -26,6 +26,18 @@ const lesson = z.object({
   video: asset,
   pdf: asset,
   book: z.string().uuid().optional(),
+  origin: z
+    .object({
+      retired: z.boolean().optional(),
+      local: z.boolean().optional(),
+      collection: z.string().uuid(),
+      slot: z.string().uuid(),
+      moduleId: z.string().uuid(),
+      revision: z.number().int().positive(),
+      title: z.string().max(150),
+      module: z.string().max(120),
+    })
+    .optional(),
   vtt: asset,
   required: z.boolean(),
 });

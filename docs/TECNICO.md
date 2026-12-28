@@ -51,7 +51,7 @@ A tabela `exam_attempts` vincula matrícula, prova, tentativa sequencial, respos
 
 A v4 reduz as consultas conforme a tela. Listas administrativas como a de matrículas ainda carregam todos os resultados disponíveis. Antes de escalar, paginar resultados e respostas, limitar o conteúdo retornado por tela e medir o desempenho com arquivos e matrículas em volume.
 
-## Drive na versão 5.2
+## Drive na versão 5.3
 
 O endereço `/admin/drive` usa o controle de acesso da área administrativa. A página de uma coleção está em `/admin/drive/{id}`. A ação `drive` na API exige sessão válida de Admin ou Owner em cada requisição. A consulta retorna títulos e identificadores para gestão. A entrega dos capítulos segue o fluxo de leitura protegido.
 
@@ -59,7 +59,13 @@ As coleções são criadas pela gestão no Drive. O portal usa as tabelas do ban
 
 As tabelas `drive_collections`, `drive_modules` e `drive_items` armazenam metadados, ordem e referências a `booklets`. Chaves estrangeiras separam os vínculos da edição original. Alterações usam uma transação, verificação de revisão e bloqueio da linha da coleção para evitar sobrescrever o trabalho de outro gestor. O Drive registra operações na auditoria. Arquivar uma coleção oculta a pasta do seletor sem remover as apostilas. Os três conjuntos de dados entram no backup do banco.
 
-Ao criar ou editar um curso, o seletor consulta as coleções ativas e confirma a revisão da escolha antes de gerar as aulas. Os títulos e módulos ficam gravados na estrutura do curso. A edição da apostila é referenciada pelo identificador imutável. A publicação e a leitura continuam independentes da organização posterior do Drive.
+Ao criar ou editar um curso, o seletor consulta as coleções ativas e confirma a revisão da escolha antes de gerar as aulas. Os títulos e módulos ficam gravados na estrutura do curso. A edição da apostila é referenciada pelo identificador imutável. Cada aula da coleção guarda em `origin` o identificador do item, módulo, revisão e valores originais para detectar personalizações. A aplicação retira esses campos e o identificador da edição das respostas públicas e do aluno.
+
+A ação `syncDrive` separa prévia e confirmação. A confirmação verifica a revisão da coleção e a assinatura do estado dos cursos e matrículas. Bloqueia as linhas em ordem, compara o estado e gera versões independentes a partir de cada plano de estudos anterior. Só a versão indicada por `courses.version` entra no catálogo. O próximo número de versão é alocado pelo maior número do curso, incluindo as versões reservadas para as turmas. O processo troca a versão das matrículas elegíveis sem regravar o progresso. A alteração do curso, a cópia das posições de leitura, a invalidação das autorizações da edição anterior e a auditoria fazem parte da mesma transação.
+
+Na migração, `drive_baseline` e `legacy_courses` registram as estruturas e versões anteriores para sugerir vínculos. O marcador `link-5.3` impede nova captura na reinicialização. As coleções e versões antigas são preservadas.
+
+O endpoint privado `POST /estudio` recebe JSON estruturado de Admin ou Owner, com verificação da origem, controle de revisão e limite de 16 MB por envio. O servidor valida cada bloco e decodifica as imagens WebP antes de aceitar um rascunho em `book_drafts` ou criar uma edição em `booklets`. A prévia do criador usa o componente de leitura com os dados locais. A entrega aos alunos continua sujeita ao serviço de leitura.
 
 ## Leitura protegida
 

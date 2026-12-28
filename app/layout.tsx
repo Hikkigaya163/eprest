@@ -5,6 +5,7 @@ import "./v3.css";
 import "./v4.css";
 import "./v5.css";
 import "./drive.css";
+import "./studio.css";
 import { headers } from "next/headers";
 export const metadata = {
   title: "EPREST | Escola da Prevenção",

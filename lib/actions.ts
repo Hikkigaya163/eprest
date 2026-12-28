@@ -1,3 +1,4 @@
+import { syncDrive } from "./books/sync";
 import { driveAction } from "./books/manage";
 import { deliver, notify, alertTeam, mailAction } from "./mail";
 import {
@@ -372,6 +373,10 @@ export async function perform(
     throw new Issue("Sem permissão.", 403);
   }
   ensure(user.role === "owner" || user.role === "admin");
+  if (a === "syncDrive") {
+    await throttle("sync:" + user.id, 60);
+    return tx((q) => syncDrive(q, user, b));
+  }
   if (a === "drive") {
     await throttle("drive:" + user.id, 120);
     return tx((q) => driveAction(q, user, b));
@@ -597,15 +602,21 @@ export async function perform(
         "O curso mudou em outra janela. Reabra antes de editar.",
         409,
       );
+      let published = 0;
       if (publish) {
+        const [{ next }] = await q(
+          "select coalesce(max(version),0)+1 as next from versions where cid=$1",
+          [id],
+        );
+        published = next;
         await q("insert into versions values($1,$2,$3)", [
           id,
-          old.version + 1,
+          next,
           JSON.stringify(c),
         ]);
         await q(
-          "update courses set version=version+1,draft=null,archived=false,revision=revision+1 where id=$1",
-          [id],
+          "update courses set version=$2,draft=null,archived=false,revision=revision+1 where id=$1",
+          [id, next],
         );
       } else
         await q("update courses set draft=$1,revision=revision+1 where id=$2", [
@@ -615,7 +626,7 @@ export async function perform(
       await events(
         q,
         user,
-        (publish ? "Publicou versão " + (old.version + 1) : "Salvou rascunho") +
+        (publish ? "Publicou versão " + published : "Salvou rascunho") +
           " • " +
           c.title,
       );

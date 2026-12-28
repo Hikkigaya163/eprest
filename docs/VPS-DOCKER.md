@@ -1,4 +1,4 @@
-# EPREST 5.2 · Instalação em VPS Linux com Docker
+# EPREST 5.3 · Instalação em VPS Linux com Docker
 
 Use uma extração limpa do ZIP, dentro de uma pasta privada fora da raiz pública do servidor. Não copie `dados`, `dados-privados`, `backups`, `.env.local`, `.next` ou `node_modules` do Windows. O portal da VPS começa vazio, com um Owner. Cadastre os cursos oficiais diretamente nesse ambiente. Uma eventual importação de dados de alunos ou do Google Drive exige trabalho separado.
 

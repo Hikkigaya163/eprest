@@ -36,6 +36,8 @@ import {
 import type { BookOption } from "@/lib/books/format";
 import { normalize, type View } from "@/lib/model";
 import { api, Field, Modal } from "./ui";
+import { Studio } from "./studio";
+import { Sync } from "./sync";
 import { OpenBook } from "./open-book";
 import { uploadBooks } from "./book-upload";
 import {
@@ -527,6 +529,20 @@ export function Drive({ v, tab }: { v: View; tab?: string }) {
       ...new Map([...items, ...old].map((b) => [b.id, b])).values(),
     ]);
   }
+  function edition(option: BookOption, folder?: Collection) {
+    addBooks([option]);
+    setError("");
+    if (folder)
+      setCollections((old) => [
+        folder,
+        ...old.filter((c) => c.id !== folder.id),
+      ]);
+    setFeedback(
+      folder
+        ? "Edição salva na coleção. Use “Atualizar cursos” para revisar os vínculos."
+        : "Edição salva no acervo em Apostilas.",
+    );
+  }
   const modal = panel && (
     <Modal
       title={
@@ -651,6 +667,7 @@ export function Drive({ v, tab }: { v: View; tab?: string }) {
               e.preventDefault();
               const data = new FormData(e.currentTarget),
                 id = String(data.get("module")),
+                book = String(data.get("edition")),
                 title = String(data.get("title")).trim();
               if (!title) return setError("Informe o título da aula.");
               edit((mods) => {
@@ -658,12 +675,13 @@ export function Drive({ v, tab }: { v: View; tab?: string }) {
                   idx = source.items.findIndex(
                     (i) => i.book === panel.item.book,
                   );
-                if (id === source.id) source.items[idx].title = title;
+                if (id === source.id)
+                  source.items[idx] = { ...panel.item, book, title };
                 else {
                   source.items.splice(idx, 1);
                   mods
                     .find((m) => m.id === id)!
-                    .items.push({ book: panel.item.book, title });
+                    .items.push({ ...panel.item, book, title });
                 }
               }, "Apostila atualizada.");
             }}
@@ -685,9 +703,26 @@ export function Drive({ v, tab }: { v: View; tab?: string }) {
                 ))}
               </select>
             </Field>
+            <Field label="Edição no acervo">
+              <select name="edition" defaultValue={panel.item.book}>
+                {books
+                  .filter(
+                    (b) =>
+                      b.id === panel.item.book ||
+                      !current.modules.some((m) =>
+                        m.items.some((i) => i.book === b.id),
+                      ),
+                  )
+                  .map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.title} · {b.id.slice(0, 6)}
+                    </option>
+                  ))}
+              </select>
+            </Field>
             <small>
-              O título vale para esta coleção. A capa e o conteúdo da apostila
-              são preservados.
+              Para substituir uma apostila importada sem criar outra aula,
+              selecione a nova edição. O título acima vale para esta coleção.
             </small>
             <FormEnd close={close} text="Salvar alterações" />
           </form>
@@ -792,6 +827,7 @@ export function Drive({ v, tab }: { v: View; tab?: string }) {
               >
                 <Pencil />
               </Tools>
+              <Sync folder={current} disabled={pending} />
               {countBooks(current) > 0 && (
                 <a
                   className="btn line"
@@ -815,12 +851,15 @@ export function Drive({ v, tab }: { v: View; tab?: string }) {
               <span>
                 {pending
                   ? "Salvando…"
-                  : "As alterações são salvas automaticamente."}
+                  : "O Drive salva as alterações. Use “Atualizar cursos” para aplicá-las."}
               </span>
-              <button className="link" onClick={() => open({ type: "add" })}>
-                <Plus size={16} />
-                Adicionar apostilas
-              </button>
+              <div className="d-actions d-compose">
+                <Studio folder={current} onSave={edition} disabled={pending} />
+                <button className="link" onClick={() => open({ type: "add" })}>
+                  <Plus size={16} />
+                  Adicionar apostilas
+                </button>
+              </div>
             </div>
           )}
           {!current.modules.length && (
@@ -906,6 +945,16 @@ export function Drive({ v, tab }: { v: View; tab?: string }) {
                         <div className="d-actions">
                           <OpenBook target={{ preview: item.book }} compact />
                           {!current.archived && (
+                            <Studio
+                              compact
+                              folder={current}
+                              book={bookMap.get(item.book)}
+                              onSave={edition}
+                              label={"Editar conteúdo · " + item.title}
+                              disabled={pending}
+                            />
+                          )}
+                          {!current.archived && (
                             <>
                               <Arrows
                                 name={item.title}
@@ -956,6 +1005,7 @@ export function Drive({ v, tab }: { v: View; tab?: string }) {
           <p>Organize as coleções e reutilize os módulos nos cursos.</p>
         </div>
         <div className="d-actions">
+          <Studio onSave={edition} disabled={pending} />
           <button
             className="btn line"
             onClick={() => open({ type: "add", loose: true })}
@@ -1041,6 +1091,13 @@ export function Drive({ v, tab }: { v: View; tab?: string }) {
                 </div>
                 <div className="d-actions">
                   <OpenBook compact target={{ preview: b.id }} />
+                  <Studio
+                    compact
+                    book={b}
+                    onSave={edition}
+                    label={"Criar edição · " + b.title}
+                    disabled={pending}
+                  />
                   <Tools
                     label={"Adicionar à coleção · " + b.title}
                     onClick={() => open({ type: "add", book: b.id })}

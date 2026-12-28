@@ -132,3 +132,23 @@ ALTER TABLE drive_collections ENABLE ROW LEVEL SECURITY;
 ALTER TABLE drive_modules ENABLE ROW LEVEL SECURITY;
 ALTER TABLE drive_items ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON drive_collections, drive_modules, drive_items FROM PUBLIC;
+
+-- 5.3. O item continua o mesmo quando o gestor troca a edição no Drive.
+ALTER TABLE drive_items ADD COLUMN IF NOT EXISTS slot text;
+UPDATE drive_items SET slot=book WHERE slot IS NULL;
+ALTER TABLE drive_items ALTER COLUMN slot SET NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS drive_slot ON drive_items(collection,slot);
+CREATE TABLE IF NOT EXISTS drive_baseline(
+ collection text PRIMARY KEY REFERENCES drive_collections(id), modules jsonb NOT NULL
+);
+CREATE TABLE IF NOT EXISTS legacy_courses(
+ cid text PRIMARY KEY REFERENCES courses(id), version integer NOT NULL, revision integer NOT NULL
+);
+CREATE TABLE IF NOT EXISTS book_drafts(
+ id text PRIMARY KEY, revision integer NOT NULL DEFAULT 1, data jsonb NOT NULL,
+ editor text REFERENCES people(id) ON DELETE SET NULL, updated timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE drive_baseline ENABLE ROW LEVEL SECURITY;
+ALTER TABLE legacy_courses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE book_drafts ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON drive_baseline,legacy_courses,book_drafts FROM PUBLIC;

@@ -13,6 +13,8 @@ Na demonstração, entre em **Área do aluno → Testar a versão local**. As qu
 | Criar, publicar, enviar capa e selecionar tags existentes | Administração → Cursos | Admin e Owner |
 | Criar coleções, definir módulos e ordenar apostilas | Administração → Drive | Admin e Owner |
 | Gerar aulas a partir de uma coleção | Cursos → Novo curso ou Editar → 2. Conteúdo → Selecionar coleção | Admin e Owner |
+| Criar e editar apostilas ou abrir rascunhos | Drive ou Cursos → 2. Conteúdo → Criar apostila | Admin e Owner |
+| Atualizar cursos e turmas vinculados | Drive → Coleção → Atualizar cursos | Admin e Owner |
 | Importar, vincular e conferir apostilas | Administração → Drive ou Cursos → Editar → 2. Conteúdo | Admin e Owner |
 | Corrigir provas, liberar matrícula e responder dúvidas | Provas, Matrículas e Solicitações | Admin e Owner |
 | Bloquear, reativar ou excluir aluno | Administração → Alunos | Admin e Owner |

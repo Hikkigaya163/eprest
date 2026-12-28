@@ -804,7 +804,7 @@ function Editor({
         ? {
             ...blank,
             title: folder.name,
-            lessons: appendLessons([], folder.modules),
+            lessons: appendLessons([], folder.modules, undefined, folder),
           }
         : blank,
   );
@@ -1028,6 +1028,7 @@ function Editor({
               individualmente. Aulas com o mesmo nome de módulo ficam agrupadas.
             </p>
             <BookBatch
+              course={c.title}
               locked={lock}
               busy={setImporting}
               add={addBooks}

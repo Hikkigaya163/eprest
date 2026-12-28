@@ -25,6 +25,11 @@ Use dados fictícios. Registre a versão, data, cenário e observações em cada
 | Selecionar duas vezes a mesma coleção em Conteúdo | As aulas e os arquivos não se repetem. | |
 | Editar a coleção em duas abas | O salvamento de uma revisão antiga é recusado. | |
 | Arquivar uma coleção e depois restaurá-la | A pasta sai do seletor e volta após restauração. Cursos já criados permanecem intactos. | |
+| Criar apostila no Drive e salvar rascunho | O rascunho aparece no criador do curso para Admin e Owner. | |
+| Usar uma edição como modelo e montar uma tabela | A prévia exibe a tabela e mantém o padrão visual. A edição original permanece intacta. | |
+| Atualizar uma coleção usada por dois cursos | A prévia lista os dois. Apenas o curso marcado recebe a mudança após confirmar. | |
+| Incluir turma em andamento após trocar uma edição | A página disponível, o progresso, o vídeo e as tentativas são preservados. Aulas novas entram como opcionais para esta turma. | |
+| Repetir a atualização ou concluir em outra janela | A revisão em dia fica desabilitada. A prévia desatualizada é recusada. | |
 | Iniciar com uma base nova | Nenhuma apostila vem cadastrada. A gestão consegue importar um material de teste. | |
 | Abrir uma aula com apostila usando uma matrícula de teste e clicar em Abrir apostila | O HTML abre em outra aba. A aula permanece aberta. | |
 | Ir a outro capítulo, aguardar a posição salva e reabrir pela aula | O portal retoma a leitura na mesma matrícula e mantém a aula pendente. | |

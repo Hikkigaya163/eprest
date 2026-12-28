@@ -16,7 +16,7 @@ type Session = { info: BookInfo; grant: string };
 const ended = "Sessão encerrada. Entre novamente pelo portal para continuar.";
 // O componente só é registrado no documento que recebeu autorização.
 // Evita reabrir a leitura em uma cópia estática. O controle de acesso é do servidor.
-function ProtectedView({ children }: { children: ReactNode }) {
+export function ProtectedView({ children }: { children: ReactNode }) {
   const host = useRef<HTMLElement>(null);
   const root = useRef<ShadowRoot | null>(null);
   const [mount, setMount] = useState<ShadowRoot | null>(null);
